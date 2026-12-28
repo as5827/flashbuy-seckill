@@ -1,0 +1,18 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0,
+    "refresh_interval": "1s"
+  },
+  "mappings": {
+    "properties": {
+      "sku_id":    { "type": "long" },
+      "title":     { "type": "text", "analyzer": "standard",
+                     "fields": { "keyword": { "type": "keyword" } } },
+      "category":  { "type": "keyword" },
+      "price":     { "type": "double" },
+      "weight_g":  { "type": "integer" },
+      "seller_id": { "type": "keyword" }
+    }
+  }
+}

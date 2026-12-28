@@ -33,18 +33,26 @@ Thumbs.db
 desktop.ini
 
 # ---------- 数据与产物（体积大，不入库） ----------
+# 980 万条生成数据（快照 5.7GB）只保留生成脚本，数据由 data-gen/gen_data.py 复现
 data/
 datasets/
+generated/
 *.csv
+*.jsonl
 *.parquet
 *.orc
 *.avro
+*.zip
 logs/
 *.log
 models/
 *.pkl
 *.joblib
 *.model
+# Hive 导入时按日拆分的中转文件
+_behavior_parts/
+# 中间件持久化目录（docker volume 落盘位置）
+deploy/data/
 
 # ---------- 本地配置与密钥 ----------
 .env

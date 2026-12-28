@@ -1,0 +1,164 @@
+# =====================================================================
+# 【A 侧开发编排】Java 链路所需的最小三件套
+#   - MySQL 8.0 主从（半同步，供 E4 实验）
+#   - Redis 7.2 单节点（Cluster 由 B 的 deploy/ 提供）
+#   - Kafka 3.7 KRaft 单节点（三节点 Raft 由 B 的 deploy/ 提供）
+#
+# 端口全部通过 .env 注入：宿主机上 3306/6379/8080/27017 已被其他项目占用，
+# 故 A 侧统一使用 3316/3317/6380/9094/8088 端口段，互不干扰。
+#
+# 用法：
+#   docker compose -f seckill-java/docker/docker-compose.yml --env-file seckill-java/docker/.env up -d
+# =====================================================================
+
+name: flashbuy-a
+
+services:
+
+  # ---------------- MySQL 主库 ----------------
+  mysql-master:
+    image: mysql:8.0.36
+    container_name: fb-mysql-master
+    command: >
+      --server-id=1
+      --log-bin=mysql-bin
+      --binlog-format=ROW
+      --gtid-mode=ON
+      --enforce-gtid-consistency=ON
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_general_ci
+      --local-infile=1
+      --secure-file-priv=""
+      --max-connections=500
+      --innodb-buffer-pool-size=512M
+      --innodb-redo-log-capacity=1073741824
+      --innodb-log-buffer-size=64M
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: seckill
+      TZ: Asia/Shanghai
+    ports:
+      - "${MYSQL_MASTER_PORT}:3306"
+    volumes:
+      - ./data/mysql-master:/var/lib/mysql
+      # 表结构复用 B 维护的 DDL，保证单一事实来源
+      - ../../deploy/ddl/mysql_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./mysql/02_replication.sql:/docker-entrypoint-initdb.d/02_replication.sql:ro
+      # 生成数据只读挂载，供服务端 LOAD DATA INFILE 直接读取（比客户端逐条传输快得多）
+      - ${DATA_DIR}:/data:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+    networks: [fb-a]
+
+  # ---------------- MySQL 从库 ----------------
+  mysql-slave:
+    image: mysql:8.0.36
+    container_name: fb-mysql-slave
+    command: >
+      --server-id=2
+      --relay-log=relay-bin
+      --gtid-mode=ON
+      --enforce-gtid-consistency=ON
+      --read-only=ON
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_general_ci
+      --local-infile=1
+      --innodb-buffer-pool-size=256M
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: seckill
+      TZ: Asia/Shanghai
+    ports:
+      - "${MYSQL_SLAVE_PORT}:3306"
+    volumes:
+      - ./data/mysql-slave:/var/lib/mysql
+    depends_on:
+      mysql-master:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+    networks: [fb-a]
+
+  # ---------------- Redis ----------------
+  # 库存 key 绝不能被淘汰，maxmemory-policy 必须是 noeviction
+  redis:
+    image: redis:7.2.4
+    container_name: fb-redis
+    command: >
+      redis-server
+      --appendonly yes
+      --maxmemory 512mb
+      --maxmemory-policy noeviction
+      --save 900 1
+    ports:
+      - "${REDIS_PORT}:6379"
+    volumes:
+      - ./data/redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+    networks: [fb-a]
+
+  # ---------------- Kafka（KRaft 单节点） ----------------
+  kafka:
+    image: apache/kafka:3.7.0
+    container_name: fb-kafka
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      # 双 listener：INTERNAL 供容器内工具/其他容器用，EXTERNAL 供宿主机上的 Java 用
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:9092,EXTERNAL://0.0.0.0:9095,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://fb-kafka:9092,EXTERNAL://localhost:${KAFKA_PORT}
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@fb-kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      # 单节点副本因子只能为 1；三节点 rf=3 见 B 的 deploy/ddl/kafka_topics.sh
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_RETENTION_HOURS: 168
+      CLUSTER_ID: flashbuy-kraft-01
+    ports:
+      - "${KAFKA_PORT}:9095"
+    volumes:
+      - ./data/kafka:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server fb-kafka:9092 --list >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 12
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+    networks: [fb-a]
+
+networks:
+  fb-a:
+    driver: bridge

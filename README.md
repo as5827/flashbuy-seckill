@@ -60,14 +60,16 @@
 
 ```text
 flashbuy-seckill/
-├─ seckill-java/      # Java 17 + Spring Boot 3：秒杀核心、库存、订单、压测接口
-├─ flashbuy-python/   # Python 3.11：数据生成清洗、PySpark ETL、Flink SQL、ML、对账
-├─ deploy/            # Docker Compose 编排与各中间件配置
-├─ docs/              # 架构图、数据流图、报告与实验记录
+├─ seckill-java/      # 【A】Java 17 + Spring Boot 3：秒杀核心、库存、订单、对账、压测接口
+├─ flashbuy-python/   # 【B】Python 3.11：Flink SQL、PySpark ETL、ML 训练、前端页面
+├─ data-gen/          # 【B】Olist → 980 万条数据的生成与校验脚本
+├─ deploy/            # 【B】Docker Compose 编排、各中间件配置、DDL、导入脚本
+├─ docs/              # 共同：report/（A-设计篇、B-数据篇）、bench/（压测原始数据）、img/
 └─ README.md
 ```
 
-> 目录为规划占位，随开发进度逐步补充。
+> 目录所有权约定：只改自己负责的目录，唯一重叠区 `docs/report/` 按文件拆分到人。
+> 980 万条生成数据不入库（快照 5.7GB），由 `data-gen/gen_data.py` 一条命令复现。
 
 ## 团队分工
 
