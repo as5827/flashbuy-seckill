@@ -1,0 +1,56 @@
+# ---------- Java / Maven / Gradle ----------
+target/
+build/
+out/
+*.class
+*.jar
+*.war
+.gradle/
+!**/gradle/wrapper/gradle-wrapper.jar
+.mvn/wrapper/maven-wrapper.jar
+
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# ---------- IDE ----------
+.idea/
+*.iml
+.vscode/
+*.swp
+
+# ---------- OS ----------
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------- 数据与产物（体积大，不入库） ----------
+data/
+datasets/
+*.csv
+*.parquet
+*.orc
+*.avro
+logs/
+*.log
+models/
+*.pkl
+*.joblib
+*.model
+
+# ---------- 本地配置与密钥 ----------
+.env
+.env.*
+!.env.example
+application-local.yml
+application-local.properties
+*.pem
+*.key
