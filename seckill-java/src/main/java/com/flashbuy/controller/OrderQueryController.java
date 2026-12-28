@@ -2,6 +2,8 @@ package com.flashbuy.controller;
 
 import com.flashbuy.common.ApiResult;
 import com.flashbuy.common.ResultCode;
+import com.flashbuy.service.SnapshotService;
+import org.bson.Document;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -11,21 +13,24 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
- * 订单查询（M3 的读侧）。
+ * 订单查询（M3 读侧）：MySQL 主表与明细 + MongoDB 商品快照，两库拼装返回。
  *
- * 当前只查 MySQL；等 B 交付 MongoDB 的 order_snapshot 集合后，
- * 这里要改成 CompletableFuture 并行查 Mongo 并加 300ms 超时降级（见 A-5 提示词）。
+ * 快照查询带 300ms 超时（见 SnapshotService），超时时 snapshotAvailable=false，
+ * 接口仍然返回 MySQL 部分 —— 单库故障不能让整个查询挂掉。
  */
 @RestController
 @RequestMapping("/api/order")
 public class OrderQueryController {
 
     private final JdbcTemplate jdbc;
+    private final SnapshotService snapshotService;
 
-    public OrderQueryController(JdbcTemplate jdbc) {
+    public OrderQueryController(JdbcTemplate jdbc, SnapshotService snapshotService) {
         this.jdbc = jdbc;
+        this.snapshotService = snapshotService;
     }
 
     @GetMapping("/{orderNo}")
@@ -43,7 +48,27 @@ public class OrderQueryController {
         Map<String, Object> result = new LinkedHashMap<>();
         result.putAll(rows.get(0));
         result.put("items", items);
-        result.put("snapshotAvailable", false);
+
+        // 并行查 Mongo 快照，带超时降级
+        long t0 = System.currentTimeMillis();
+        Optional<Document> snap = snapshotService.findByOrderNo(orderNo);
+        result.put("snapshotAvailable", snap.isPresent());
+        result.put("snapshotCostMs", System.currentTimeMillis() - t0);
+        snap.ifPresent(doc -> result.put("snapshot", doc));
         return ApiResult.ok(result);
+    }
+
+    /** 快照文档结构预览：演示 Mongo 里存的"变长嵌套 + 大 value"到底长什么样 */
+    @GetMapping("/{orderNo}/snapshot")
+    public ApiResult<Map<String, Object>> snapshot(@PathVariable long orderNo) {
+        Optional<Document> snap = snapshotService.findByOrderNo(orderNo);
+        if (snap.isEmpty()) {
+            return ApiResult.fail(ResultCode.ORDER_NOT_FOUND, "快照不存在或查询超时");
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("orderNo", orderNo);
+        out.put("snapshot", snap.get());
+        out.put("rawTextLength", String.valueOf(snap.get().get("raw_text")).length());
+        return ApiResult.ok(out);
     }
 }

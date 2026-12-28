@@ -1,0 +1,111 @@
+# =====================================================================
+# 【B 侧】流计算编排（profile: stream）—— M4 实时运营大屏
+# 说明：
+#   - 与 bi / dw 互斥启动：16G 机器上 Flink(JM 900M + TM 1G) 与
+#     Mongo 分片 + ES 无法同时常驻，按实验阶段错峰。
+#   - SQL 客户端用 FLINK_PROPERTIES 注入"提交到远程集群"的配置：
+#       execution.target=remote  → 提交到常驻 JobManager，而不是本地 mini 集群
+#       execution.attached=false → 提交后客户端即可退出，作业继续在集群里跑
+#     注意：这两个是部署级配置，写成 sql-client-defaults.yaml 里的
+#     configuration 节点不会被识别（会导致回落到 localhost:8081 连接被拒）。
+#   - 连接器 jar 逐个挂到 /opt/flink/lib（Flink 只认 lib/*.jar），容器内不联网下载。
+#
+# 用法：
+#   docker compose -f deploy/docker-compose.stream.yml --env-file deploy/.env up -d
+#   docker compose -f deploy/docker-compose.stream.yml --profile submit run --rm \
+#       sql-client /opt/flink/bin/sql-client.sh -f /sql/realtime.sql
+# =====================================================================
+
+name: flashbuy-stream
+
+services:
+
+  # ================= JobManager =================
+  jobmanager:
+    image: flink:1.18.1-scala_2.12-java11
+    container_name: fb-flink-jm
+    hostname: fb-flink-jm
+    command: jobmanager
+    environment:
+      - TZ=Asia/Shanghai
+      - |
+        FLINK_PROPERTIES=
+        jobmanager.rpc.address: fb-flink-jm
+        jobmanager.memory.process.size: 900m
+        taskmanager.numberOfTaskSlots: 2
+        parallelism.default: 1
+    ports:
+      - "8081:8081"
+    volumes:
+      - ./jars/flink-sql-connector-kafka-3.0.2-1.18.jar:/opt/flink/lib/flink-sql-connector-kafka-3.0.2-1.18.jar:ro
+      - ./jars/flink-connector-jdbc-3.1.2-1.18.jar:/opt/flink/lib/flink-connector-jdbc-3.1.2-1.18.jar:ro
+      - ./jars/mysql-connector-j-8.3.0.jar:/opt/flink/lib/mysql-connector-j-8.3.0.jar:ro
+    deploy:
+      resources:
+        limits:
+          memory: 1100M
+    networks:
+      - fb-a
+
+  # ================= TaskManager =================
+  taskmanager:
+    image: flink:1.18.1-scala_2.12-java11
+    container_name: fb-flink-tm
+    hostname: fb-flink-tm
+    command: taskmanager
+    environment:
+      - TZ=Asia/Shanghai
+      - |
+        FLINK_PROPERTIES=
+        jobmanager.rpc.address: fb-flink-jm
+        taskmanager.memory.process.size: 1024m
+        taskmanager.numberOfTaskSlots: 2
+        parallelism.default: 1
+    volumes:
+      - ./jars/flink-sql-connector-kafka-3.0.2-1.18.jar:/opt/flink/lib/flink-sql-connector-kafka-3.0.2-1.18.jar:ro
+      - ./jars/flink-connector-jdbc-3.1.2-1.18.jar:/opt/flink/lib/flink-connector-jdbc-3.1.2-1.18.jar:ro
+      - ./jars/mysql-connector-j-8.3.0.jar:/opt/flink/lib/mysql-connector-j-8.3.0.jar:ro
+    depends_on:
+      - jobmanager
+    deploy:
+      resources:
+        limits:
+          memory: 1200M
+    networks:
+      - fb-a
+
+  # ================= SQL 客户端（一次性提交作业） =================
+  sql-client:
+    image: flink:1.18.1-scala_2.12-java11
+    container_name: fb-flink-sqlclient
+    profiles: ["submit"]
+    command: ["/opt/flink/bin/sql-client.sh"]
+    environment:
+      - TZ=Asia/Shanghai
+      - |
+        FLINK_PROPERTIES=
+        execution.target: remote
+        execution.attached: false
+        execution.checkpointing.interval: 30s
+        rest.address: fb-flink-jm
+        rest.port: 8081
+        table.local-time-zone: Asia/Shanghai
+        parallelism.default: 1
+    volumes:
+      - ./jars/flink-sql-connector-kafka-3.0.2-1.18.jar:/opt/flink/lib/flink-sql-connector-kafka-3.0.2-1.18.jar:ro
+      - ./jars/flink-connector-jdbc-3.1.2-1.18.jar:/opt/flink/lib/flink-connector-jdbc-3.1.2-1.18.jar:ro
+      - ./jars/mysql-connector-j-8.3.0.jar:/opt/flink/lib/mysql-connector-j-8.3.0.jar:ro
+      - ./flink:/sql:ro
+    depends_on:
+      - jobmanager
+    deploy:
+      resources:
+        limits:
+          memory: 900M
+    networks:
+      - fb-a
+
+networks:
+  fb-a:
+    external: true
+    name: flashbuy-a_fb-a

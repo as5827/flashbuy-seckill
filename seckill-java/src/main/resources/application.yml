@@ -25,6 +25,8 @@ spring:
           max-active: 128
           max-idle: 32
           min-idle: 8
+    mongodb:
+      uri: mongodb://${MONGO_HOST:127.0.0.1}:${MONGO_PORT:27027}/seckill?serverSelectionTimeoutMS=2000&connectTimeoutMS=2000
 
   kafka:
     bootstrap-servers: ${KAFKA_SERVERS:127.0.0.1:9094}
@@ -60,3 +62,11 @@ management:
     web:
       exposure:
         include: health,info,metrics
+
+# Elasticsearch 走原生 REST 调用，不引入客户端依赖，避免版本绑定
+elasticsearch:
+  url: ${ES_URL:http://127.0.0.1:9200}
+
+seckill:
+  # 查询 Mongo 快照的超时：超过就降级为只返回 MySQL 部分
+  snapshot-timeout-ms: 500

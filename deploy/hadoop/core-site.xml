@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<!--
+  HDFS 公共配置：所有要访问 HDFS 的容器（hdfs / hive / spark）共用这一份，
+  保证 fs.defaultFS 只有一个事实来源，避免"各自填各自的地址"。
+-->
+<configuration>
+  <property>
+    <name>fs.defaultFS</name>
+    <value>hdfs://fb-hdfs:9000</value>
+  </property>
+  <!-- 临时目录落在容器内数据卷上，避免写满镜像层 -->
+  <property>
+    <name>hadoop.tmp.dir</name>
+    <value>/opt/hadoop/data/tmp</value>
+  </property>
+  <!-- 关闭 HDFS 权限检查：单机课程环境，hive 用户与 hadoop 用户 uid 不同会互相报 Permission denied -->
+  <property>
+    <name>dfs.permissions.enabled</name>
+    <value>false</value>
+  </property>
+</configuration>

@@ -1,0 +1,100 @@
+<?xml version="1.0"?>
+<!--
+  Hive CLI 配置（内嵌 Derby 元数据库）
+  ===============================================================
+  为什么用 Derby 而不是 MySQL 存元数据：
+    单机课程环境只有一个 Hive 进程（hive -f），Derby 嵌入式足够且零网络依赖；
+    若改用 MySQL 需要额外跑 Metastore Server（+1G 内存），对本机不划算。
+  MR 执行引擎用 local 模式：
+    不启 YARN（+2G），LocalJobRunner 在 hive 进程内跑 map/reduce，
+    2.5G 文本量级的 DDL/校验查询完全够用。
+-->
+<configuration>
+  <!-- 元数据：Derby 文件库落在命名卷 /opt/hive/data，重启不丢表结构 -->
+  <property>
+    <name>javax.jdo.option.ConnectionURL</name>
+    <value>jdbc:derby:;databaseName=/opt/hive/data/metastore_db;create=true</value>
+  </property>
+  <property>
+    <name>javax.jdo.option.ConnectionDriverName</name>
+    <value>org.apache.derby.jdbc.EmbeddedDriver</value>
+  </property>
+  <property>
+    <name>datanucleus.schema.autoCreateAll</name>
+    <value>true</value>
+  </property>
+  <property>
+    <name>hive.metastore.schema.verification</name>
+    <value>false</value>
+  </property>
+
+  <!-- ===== 仓库与临时目录：全部指向 HDFS，方便 Spark 读写同一份数据 ===== -->
+  <property>
+    <name>hive.metastore.warehouse.dir</name>
+    <value>/user/hive/warehouse</value>
+  </property>
+  <property>
+    <name>hive.exec.scratchdir</name>
+    <value>/tmp/hive</value>
+  </property>
+  <property>
+    <name>hive.exec.local.scratchdir</name>
+    <value>/opt/hive/data/scratch</value>
+  </property>
+  <property>
+    <name>hive.downloaded.resources.dir</name>
+    <value>/opt/hive/data/resources</value>
+  </property>
+  <property>
+    <name>hive.querylog.location</name>
+    <value>/opt/hive/data/querylog</value>
+  </property>
+
+  <!-- ===== 执行引擎：MR + LocalJobRunner，不依赖 YARN ===== -->
+  <property>
+    <name>hive.execution.engine</name>
+    <value>mr</value>
+  </property>
+  <property>
+    <name>mapreduce.framework.name</name>
+    <value>local</value>
+  </property>
+  <!-- 小数据量自动切本地模式，避免为一条 SELECT 起完整 Job -->
+  <property>
+    <name>hive.exec.mode.local.auto</name>
+    <value>true</value>
+  </property>
+  <property>
+    <name>hive.exec.mode.local.auto.inputbytes.max</name>
+    <value>134217728</value>
+  </property>
+
+  <!-- ===== 服务端参数（仅演示 beeline 时用得上，平时走 CLI） ===== -->
+  <property>
+    <name>hive.server2.thrift.port</name>
+    <value>10000</value>
+  </property>
+  <property>
+    <name>hive.server2.thrift.bind.host</name>
+    <value>0.0.0.0</value>
+  </property>
+  <property>
+    <name>hive.server2.enable.doAs</name>
+    <value>false</value>
+  </property>
+
+  <!-- ===== OpenCSVSerde 解析需要这组参数，否则 DECIMAL 会被当成 STRING 读成 null ===== -->
+  <property>
+    <name>hive.strict.managed.tables</name>
+    <value>false</value>
+  </property>
+  <property>
+    <name>hive.metastore.event.db.notification.api.auth</name>
+    <value>false</value>
+  </property>
+  <!-- 时区统一上海：行为日志 epoch 秒转日期分区时不做 UTC 偏移 -->
+  <property>
+    <name>hive.local.time.zone</name>
+    <value>Asia/Shanghai</value>
+  </property>
+</configuration>

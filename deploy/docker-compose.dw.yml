@@ -1,0 +1,128 @@
+# =====================================================================
+# 【B 侧】离线数仓编排（profile: dw）
+# 说明：
+#   1) 本机 16GB 内存，跑不下 bi（Mongo+ES，约 1.7G）与 dw（HDFS+Hive，约 2.5G）
+#      同时常驻，所以拆成两个 compose 文件，按实验需要错峰启停：
+#        docker compose -f deploy/docker-compose.yml      stop   # 停 bi
+#        docker compose -f deploy/docker-compose.dw.yml   up -d  # 起 dw
+#   2) HDFS 用单容器"伪分布式"（NN + DN 同进程组），数据目录用命名卷而不是
+#      绑定挂载：Windows 的 drvfs 不支持 HDFS 需要的 POSIX 原子 rename。
+#   3) Hive 只跑 CLI 模式（hive -f），用内嵌 Derby 存元数据。
+#      不常驻 HiveServer2 是为了省 1G 内存——HS2 本身只是个 JDBC 网关，
+#      清洗与聚合全部交给 Spark，DDL 用 hive CLI 执行即可覆盖课程要求。
+#      （要演示 beeline 时：docker compose ... run --rm hive --service hiveserver2）
+#   4) Spark 以 spark-submit --master local[2] 一次性提交，不常驻集群。
+#
+# 用法：
+#   docker compose -f deploy/docker-compose.dw.yml --env-file deploy/.env up -d
+#   docker compose -f deploy/docker-compose.dw.yml run --rm hive -f /ddl/hive_ddl.hql
+# =====================================================================
+
+name: flashbuy-dw
+
+services:
+
+  # ================= HDFS（NN + DN 单容器伪分布式） =================
+  hdfs:
+    image: apache/hadoop:3
+    container_name: fb-hdfs
+    hostname: fb-hdfs
+    user: root
+    environment:
+      HADOOP_HOME: /opt/hadoop
+      HADOOP_CONF_DIR: /opt/hadoop/etc/hadoop
+      # 两个进程各限 320M：NN 管元数据、DN 存块，课程数据量（2.5G 文本）足够
+      HDFS_NAMENODE_OPTS: -Xmx320m
+      HDFS_DATANODE_OPTS: -Xmx320m
+    # 覆盖官方 starter.sh：它会对 /data 做 chmod，而 /data 是只读挂载，会直接退出
+    entrypoint: ["/bin/bash", "/opt/dw/hdfs_init.sh"]
+    command: []
+    volumes:
+      # 只覆盖两个 site 文件，其余 conf 保留镜像自带
+      - ./hadoop/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./hadoop/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+      - ./hadoop/hdfs_init.sh:/opt/dw/hdfs_init.sh:ro
+      - hdfs-nn:/opt/hadoop/data/nn
+      - hdfs-dn:/opt/hadoop/data/dn
+      # 生成数据只读挂入：hdfs dfs -put 直接读容器内 /data，省掉宿主机→容器搬运
+      - ${DATA_DIR}:/data:ro
+      # 行为日志按天拆分后的分区文件（宿主机由 load_hive.py 生成）
+      - ./import/_behavior_parts:/parts
+    ports:
+      - "9870:9870"   # NameNode Web UI
+      - "9864:9864"   # DataNode Web UI
+    healthcheck:
+      test: ["CMD-SHELL", "hdfs dfsadmin -safemode get 2>/dev/null | grep -q 'OFF' || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 30
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+    networks: [dw]
+
+  # ================= Hive CLI（内嵌 Derby 元数据） =================
+  # 不是常驻服务：profiles: adhoc 让它只在 docker compose run 时出现
+  hive:
+    image: apache/hive:3.1.3
+    container_name: fb-hive
+    user: root
+    profiles: ["adhoc"]
+    entrypoint: ["/opt/hive/bin/hive"]
+    command: ["--version"]
+    environment:
+      HIVE_CONF_DIR: /opt/hive/conf
+      # 已初始化过 schema，避免每次启动重复 schematool（Derby 会报已存在）
+      IS_RESUME: "true"
+    volumes:
+      - ./hive/hive-site.xml:/opt/hive/conf/hive-site.xml:ro
+      - ./hive/mapred-site.xml:/opt/hive/conf/mapred-site.xml:ro
+      - ./hadoop/core-site.xml:/opt/hive/conf/core-site.xml:ro
+      - hive-meta:/opt/hive/data
+      - ./ddl:/ddl:ro
+    deploy:
+      resources:
+        limits:
+          memory: 1600M
+    networks: [dw]
+
+  # ================= Spark（spark-submit 一次性提交） =================
+  spark:
+    image: apache/spark:3.5.1
+    container_name: fb-spark
+    user: root
+    profiles: ["adhoc"]
+    entrypoint: ["/opt/spark/bin/spark-submit"]
+    command: ["--version"]
+    environment:
+      # 让 Spark 的 Hadoop 客户端直接认到我们的 NameNode
+      HADOOP_CONF_DIR: /opt/spark/conf
+    volumes:
+      - ./spark:/jobs:ro
+      # 本地仓库里已有的 MySQL 驱动，避免容器内再联网下载
+      - ./jars:/jars:ro
+      - ./hadoop/core-site.xml:/opt/spark/conf/core-site.xml:ro
+      - ./hadoop/hdfs-site.xml:/opt/spark/conf/hdfs-site.xml:ro
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+    networks:
+      dw:
+      # 需要回写 MySQL 的 ADS 报表，所以也要能进 A 侧网络
+      fb-a:
+        aliases: [fb-spark]
+
+networks:
+  dw:
+    driver: bridge
+  fb-a:
+    external: true
+    name: flashbuy-a_fb-a
+
+volumes:
+  hdfs-nn:
+  hdfs-dn:
+  hive-meta:

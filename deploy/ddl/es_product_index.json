@@ -2,14 +2,37 @@
   "settings": {
     "number_of_shards": 1,
     "number_of_replicas": 0,
-    "refresh_interval": "1s"
+    "refresh_interval": "1s",
+    "analysis": {
+      "char_filter": {
+        "underscore_to_space": {
+          "type": "pattern_replace",
+          "pattern": "_",
+          "replacement": " "
+        }
+      },
+      "analyzer": {
+        "catalog_analyzer": {
+          "char_filter": ["underscore_to_space"],
+          "tokenizer": "standard",
+          "filter": ["lowercase"]
+        }
+      }
+    }
   },
   "mappings": {
     "properties": {
       "sku_id":    { "type": "long" },
-      "title":     { "type": "text", "analyzer": "standard",
-                     "fields": { "keyword": { "type": "keyword" } } },
-      "category":  { "type": "keyword" },
+      "title": {
+        "type": "text",
+        "analyzer": "catalog_analyzer",
+        "fields": { "keyword": { "type": "keyword" } }
+      },
+      "category": {
+        "type": "text",
+        "analyzer": "catalog_analyzer",
+        "fields": { "keyword": { "type": "keyword" } }
+      },
       "price":     { "type": "double" },
       "weight_g":  { "type": "integer" },
       "seller_id": { "type": "keyword" }

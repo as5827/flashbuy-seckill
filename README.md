@@ -71,6 +71,40 @@ flashbuy-seckill/
 > 目录所有权约定：只改自己负责的目录，唯一重叠区 `docs/report/` 按文件拆分到人。
 > 980 万条生成数据不入库（快照 5.7GB），由 `data-gen/gen_data.py` 一条命令复现。
 
+## 运行手册（16G 内存分阶段启停）
+
+本机 15.8G 物理内存装不下"bi（Mongo 分片+ES）+ dw（HDFS+Hive）+ stream（Flink）"三套同时常驻，
+因此拆成 4 个 compose 文件，**按实验阶段错峰启停**（各阶段数据都落在磁盘/命名卷上，停容器不丢数据）。
+
+| 阶段 | 命令 | 常驻内存 |
+|---|---|---|
+| A 侧 core：MySQL 主从 / Redis / Kafka | `docker compose -f seckill-java/docker/docker-compose.yml --env-file seckill-java/docker/.env up -d` | ~1.6G |
+| M1/M3 在线链路 + 订单快照 | `docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d` | +1.7G |
+| M5 数仓（HDFS + Hive + Spark 一次性任务） | `docker compose -f deploy/docker-compose.dw.yml --env-file deploy/.env up -d` | ~1G |
+| M4 实时大屏（Flink JM + TM） | `docker compose -f deploy/docker-compose.stream.yml --env-file deploy/.env up -d` | ~2.3G |
+
+**离线数仓（M5）**
+1. 建表：`docker compose -f deploy/docker-compose.dw.yml --env-file deploy/.env run --rm hive -f /ddl/hive_ddl.hql`
+2. 导 ODS（宿主机执行，`--map` 把宿主机目录映射成容器挂载点）：
+   `python deploy/import/load_hive.py --data C:/Users/Lenovo/Desktop/seckill_data/generated --hdfs-cmd "docker exec fb-hdfs hdfs" --hive-cmd "docker compose -f deploy/docker-compose.dw.yml run --rm hive" --map "<generated>=/data" --map "<仓库>/deploy/import/_behavior_parts=/parts"`
+3. Spark 清洗入库：`... run --rm spark --master "local[2]" --driver-memory 1200m --jars /jars/mysql-connector-j-8.3.0.jar /jobs/etl_dw.py`
+4. 注册分区 + 分区裁剪演示：`... run --rm hive -f /ddl/hive_verify.hql`
+5. 报表校验：`... run --rm spark --master "local[2]" /jobs/dw_query.py`
+
+**实时大屏（M4）**
+`docker compose -f deploy/docker-compose.stream.yml --env-file deploy/.env --profile submit run --rm sql-client /opt/flink/bin/sql-client.sh -f /sql/realtime.sql`
+（Flink Web UI：<http://localhost:8081>）
+
+**ML 闭环（加分 3）**
+`... run --rm spark --master "local[2]" /jobs/ml_export.py` → 取特征 CSV 到 `deploy/ml/` → `python deploy/ml/train_hot.py`
+（训练完把 Top20 最热 SKU 写进 Redis `ml:hot:sku`，大屏右侧"预测热度 Top10"即读它）
+
+**前端**
+秒杀页 <http://localhost:8088/index.html> ｜ 运营大屏 <http://localhost:8088/dashboard.html>
+
+> 连接器 jar（`deploy/jars/*.jar`）不入库，首跑前需从 Maven Central 下载：
+> `flink-sql-connector-kafka-3.0.2-1.18.jar`、`flink-connector-jdbc-3.1.2-1.18.jar`、`mysql-connector-j-8.3.0.jar`。
+
 ## 团队分工
 
 - **成员 A（Java / 在线链路）**：秒杀服务（限流、幂等、Lua 扣减、Kafka、MySQL 落库）、对账调度；次责埋点与压测脚本。

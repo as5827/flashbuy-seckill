@@ -161,6 +161,49 @@ CREATE TABLE IF NOT EXISTS ads_gmv_report (
   PRIMARY KEY (dt)
 ) ENGINE=InnoDB COMMENT='GMV 日报（ADS 回写）';
 
+-- 转化漏斗：浏览 → 加购 → 购买（ADS，来自 Hive dwd_user_behavior）
+CREATE TABLE IF NOT EXISTS ads_funnel (
+  dt           DATE        NOT NULL,
+  view_cnt     BIGINT      NOT NULL,
+  cart_cnt     BIGINT      NOT NULL,
+  purchase_cnt BIGINT      NOT NULL,
+  view2cart    DECIMAL(10,6) NULL COMMENT '加购率 = cart/view',
+  cart2buy     DECIMAL(10,6) NULL COMMENT '成交率 = purchase/cart',
+  PRIMARY KEY (dt)
+) ENGINE=InnoDB COMMENT='转化漏斗（ADS 回写）';
+
+-- 类目销售榜（ADS，按当日 GMV 降序，rk=1 为榜首）
+CREATE TABLE IF NOT EXISTS ads_category_rank (
+  dt          DATE         NOT NULL,
+  category    VARCHAR(64)  NOT NULL,
+  gmv         DECIMAL(16,2) NOT NULL,
+  paid_orders INT          NOT NULL,
+  rk          INT          NOT NULL,
+  PRIMARY KEY (dt, category),
+  KEY idx_rk (dt, rk)
+) ENGINE=InnoDB COMMENT='类目销售榜（ADS 回写）';
+
+-- ---------------------------------------------------------------------
+-- 10. 实时大屏结果表（M4，Flink SQL 1 分钟滚动窗口写入）
+--     大屏只读这张表，绝不回查订单主表，避免在线交易被分析查询拖慢
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS rt_gmv_1m (
+  window_end  DATETIME     NOT NULL,
+  gmv         DECIMAL(16,2) NOT NULL,
+  paid_orders BIGINT       NOT NULL,
+  PRIMARY KEY (window_end)
+) ENGINE=InnoDB COMMENT='实时 GMV（1 分钟窗口，Flink 写入）';
+
+CREATE TABLE IF NOT EXISTS rt_top_sku_5m (
+  window_end  DATETIME     NOT NULL,
+  sku_id      BIGINT       NOT NULL,
+  category    VARCHAR(64)  NULL,
+  order_cnt   BIGINT       NOT NULL,
+  gmv         DECIMAL(16,2) NOT NULL,
+  PRIMARY KEY (window_end, sku_id),
+  KEY idx_cnt (window_end, order_cnt)
+) ENGINE=InnoDB COMMENT='实时 SKU 热榜（5 分钟窗口，Flink 写入）';
+
 -- ---------------------------------------------------------------------
 -- 附：主从半同步检查（实验 E4 用，需在主库执行）
 --   SHOW STATUS LIKE 'Rpl_semi_sync%';

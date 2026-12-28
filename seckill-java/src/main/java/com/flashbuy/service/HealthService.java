@@ -23,11 +23,18 @@ public class HealthService {
     private final JdbcTemplate jdbc;
     private final StringRedisTemplate redis;
     private final KafkaTemplate<String, String> kafka;
+    private final org.springframework.data.mongodb.core.MongoTemplate mongo;
 
-    public HealthService(JdbcTemplate jdbc, StringRedisTemplate redis, KafkaTemplate<String, String> kafka) {
+    @org.springframework.beans.factory.annotation.Value("${elasticsearch.url:http://127.0.0.1:9200}")
+    private String esUrl;
+
+    public HealthService(JdbcTemplate jdbc, StringRedisTemplate redis,
+                         KafkaTemplate<String, String> kafka,
+                         org.springframework.data.mongodb.core.MongoTemplate mongo) {
         this.jdbc = jdbc;
         this.redis = redis;
         this.kafka = kafka;
+        this.mongo = mongo;
     }
 
     public Map<String, String> check() {
@@ -40,6 +47,20 @@ public class HealthService {
         result.put("kafka", probe(() -> {
             kafka.partitionsFor("seckill-order");
             return true;
+        }));
+        result.put("mongodb", probe(() -> {
+            mongo.executeCommand("{ ping: 1 }");
+            return true;
+        }));
+        result.put("elasticsearch", probe(() -> {
+            java.net.http.HttpClient http = java.net.http.HttpClient.newBuilder()
+                    .connectTimeout(java.time.Duration.ofSeconds(2)).build();
+            java.net.http.HttpRequest req = java.net.http.HttpRequest
+                    .newBuilder(java.net.URI.create(esUrl + "/_cluster/health"))
+                    .timeout(java.time.Duration.ofSeconds(2)).GET().build();
+            java.net.http.HttpResponse<String> resp = http.send(req,
+                    java.net.http.HttpResponse.BodyHandlers.ofString());
+            return resp.statusCode() == 200;
         }));
         return result;
     }

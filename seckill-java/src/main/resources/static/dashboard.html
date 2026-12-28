@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>flashbuy 运营大屏（M4）</title>
+<style>
+  :root { --bg:#0b0e13; --card:#151922; --fg:#e8eaed; --sub:#8b93a1; --accent:#ff5a3c; --ok:#2ecc71; --warn:#f1c40f; --line:#222834; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 "Segoe UI","Microsoft YaHei",sans-serif; }
+  header { display:flex; align-items:center; justify-content:space-between; padding:16px 24px; border-bottom:1px solid var(--line); }
+  h1 { font-size:18px; margin:0; }
+  .badge { font-size:12px; padding:4px 10px; border-radius:12px; background:rgba(46,204,113,.12); color:var(--ok); }
+  .badge.stale { background:rgba(241,196,15,.12); color:var(--warn); }
+  main { padding:20px 24px; display:grid; grid-template-columns: repeat(12, 1fr); gap:14px; }
+  .card { background:var(--card); border-radius:10px; padding:16px; }
+  .kpi { grid-column: span 3; }
+  .kpi .label { color:var(--sub); font-size:12px; }
+  .kpi .value { font-size:30px; font-weight:700; margin-top:6px; letter-spacing:.5px; }
+  .wide { grid-column: span 6; }
+  .full { grid-column: span 12; }
+  .title { font-size:13px; color:var(--sub); margin-bottom:10px; display:flex; justify-content:space-between; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); }
+  th { color:var(--sub); font-weight:500; }
+  .bars { display:flex; align-items:flex-end; gap:4px; height:150px; }
+  .bars div { flex:1; background:linear-gradient(180deg,#ff7a5c,#c8341a); border-radius:3px 3px 0 0; min-height:2px; }
+  .axis { display:flex; justify-content:space-between; color:var(--sub); font-size:11px; margin-top:6px; }
+  a { color: var(--accent); text-decoration:none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>flashbuy 运营大屏 <span style="font-size:12px;color:var(--sub)">Kafka → Flink 1min/5min 窗口 → MySQL</span></h1>
+  <div>
+    <span class="badge" id="fresh">连接中…</span>
+    <span style="margin-left:10px"><a href="index.html">← 秒杀页</a></span>
+  </div>
+</header>
+
+<main>
+  <div class="card kpi"><div class="label">最新窗口 GMV（1 min）</div><div class="value" id="gmv">-</div></div>
+  <div class="card kpi"><div class="label">最新窗口成交单数</div><div class="value" id="orders">-</div></div>
+  <div class="card kpi"><div class="label">大屏数据延迟</div><div class="value" id="age">-</div></div>
+  <div class="card kpi"><div class="label">预测最热 SKU（LightGBM）</div><div class="value" id="hottop">-</div></div>
+
+  <div class="card full">
+    <div class="title"><span>近 30 个分钟窗口 GMV</span><span id="range"></span></div>
+    <div class="bars" id="chart"></div>
+    <div class="axis" id="axis"></div>
+  </div>
+
+  <div class="card wide">
+    <div class="title"><span>实时 SKU 热榜（5 min 窗口）</span></div>
+    <table id="topsku"><thead><tr><th>SKU</th><th>类目</th><th>单数</th><th>GMV</th></tr></thead><tbody></tbody></table>
+  </div>
+
+  <div class="card wide">
+    <div class="title"><span>预测热度 Top10（ML 预热清单，Redis）</span></div>
+    <table id="hotpred"><thead><tr><th>SKU</th><th>类目</th><th>预测成交</th></tr></thead><tbody></tbody></table>
+  </div>
+
+  <div class="card full">
+    <div class="title"><span>T+1 数仓日报（Hive/Spark → ads_gmv_report）</span></div>
+    <table id="daily"><thead><tr><th>日期</th><th>GMV</th><th>支付单数</th></tr></thead><tbody></tbody></table>
+  </div>
+</main>
+
+<script>
+const REFRESH_MS = 3000;
+
+function fmtMoney(v) {
+  const n = Number(v);
+  return isNaN(n) ? '-' : n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function renderChart(series) {
+  const chart = document.getElementById('chart');
+  const axis = document.getElementById('axis');
+  chart.innerHTML = '';
+  if (!series || !series.length) {
+    axis.innerHTML = '<span>暂无窗口数据（Flink 作业未出数）</span>';
+    return;
+  }
+  const max = Math.max(...series.map(x => Number(x.gmv) || 0)) || 1;
+  series.forEach(x => {
+    const d = document.createElement('div');
+    d.style.height = Math.max(2, (Number(x.gmv) || 0) / max * 100) + '%';
+    d.title = `${x.window_end}  GMV=${fmtMoney(x.gmv)}  单数=${x.paid_orders}`;
+    chart.appendChild(d);
+  });
+  axis.innerHTML = `<span>${series[0].window_end}</span><span>峰值 ${fmtMoney(max)}</span><span>${series[series.length - 1].window_end}</span>`;
+}
+
+function fillTable(id, rows, mapper) {
+  const tbody = document.querySelector('#' + id + ' tbody');
+  tbody.innerHTML = rows && rows.length
+    ? rows.map(mapper).join('')
+    : '<tr><td colspan="4" style="color:#8b93a1">暂无数据</td></tr>';
+}
+
+async function refresh() {
+  try {
+    const r = await fetch('/api/dashboard/realtime').then(x => x.json());
+    const d = r.data || {};
+
+    document.getElementById('gmv').textContent = d.latest ? fmtMoney(d.latest.gmv) : '-';
+    document.getElementById('orders').textContent = d.latest ? d.latest.paid_orders : '-';
+    document.getElementById('age').textContent = (d.dataAgeSeconds >= 0 ? d.dataAgeSeconds + ' 秒前' : '-');
+
+    const badge = document.getElementById('fresh');
+    const stale = d.stale;
+    badge.className = 'badge' + (stale ? ' stale' : '');
+    badge.textContent = stale ? '数据停更（Flink 可能已停）' : '实时更新中';
+
+    const hot = (d.hotPredicted && d.hotPredicted[0]) ? d.hotPredicted[0] : null;
+    document.getElementById('hottop').textContent = hot ? hot.skuId : '-';
+    document.getElementById('range').textContent = d.serverTime ? '服务端时间 ' + d.serverTime : '';
+
+    renderChart(d.series || []);
+
+    fillTable('topsku', d.topSku || [], x =>
+      `<tr><td>${x.sku_id}</td><td>${x.category || '-'}</td><td>${x.order_cnt}</td><td>${fmtMoney(x.gmv)}</td></tr>`);
+
+    fillTable('hotpred', d.hotPredicted || [], x =>
+      `<tr><td>${x.skuId}</td><td>${x.category}</td><td>${x.predictPaid}</td></tr>`);
+
+    fillTable('daily', d.daily || [], x =>
+      `<tr><td>${x.dt}</td><td>${fmtMoney(x.gmv)}</td><td>${x.paid_orders}</td></tr>`);
+  } catch (e) {
+    const badge = document.getElementById('fresh');
+    badge.className = 'badge stale';
+    badge.textContent = '接口不可用：' + e.message;
+  }
+}
+
+refresh();
+setInterval(refresh, REFRESH_MS);
+</script>
+</body>
+</html>

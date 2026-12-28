@@ -47,6 +47,11 @@
       <groupId>org.springframework.kafka</groupId>
       <artifactId>spring-kafka</artifactId>
     </dependency>
+    <!-- MongoDB：订单快照（变长嵌套 + 大 value） -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-data-mongodb</artifactId>
+    </dependency>
     <!-- JDBC：用 JdbcTemplate 批量落库，比 ORM 更直观体现批量优化 -->
     <dependency>
       <groupId>org.springframework.boot</groupId>

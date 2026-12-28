@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>flashbuy 秒杀页（M1）</title>
+<style>
+  :root { --bg:#0f1115; --card:#191c22; --fg:#e8eaed; --sub:#9aa0a6; --accent:#ff5a3c; --ok:#2ecc71; --warn:#f1c40f; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif; }
+  .wrap { max-width: 720px; margin: 40px auto; padding: 0 16px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: var(--sub); font-size: 12px; margin-bottom: 20px; }
+  .card { background: var(--card); border-radius: 10px; padding: 18px; margin-bottom: 14px; }
+  label { display:block; color: var(--sub); font-size:12px; margin: 10px 0 4px; }
+  input { width:100%; padding:9px 10px; border-radius:6px; border:1px solid #2b2f36; background:#12151a; color:var(--fg); }
+  button { margin-top:16px; width:100%; padding:12px; border:0; border-radius:8px; background:var(--accent); color:#fff;
+           font-size:15px; font-weight:600; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  .row { display:flex; gap:10px; }
+  .row > div { flex:1; }
+  #result { margin-top:14px; font-family: Consolas, monospace; font-size:12px; white-space:pre-wrap; color:var(--sub); }
+  .tag { display:inline-block; padding:2px 8px; border-radius:10px; font-size:11px; }
+  .ok { background:rgba(46,204,113,.15); color:var(--ok); }
+  .warn { background:rgba(241,196,15,.15); color:var(--warn); }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>flashbuy 秒杀</h1>
+  <div class="sub">M1 秒杀下单链路 · 验证：Lua 原子扣减 / 幂等 / 限购 / 售罄拦截 / 削峰异步落库
+    &nbsp;|&nbsp; <a href="dashboard.html">→ 运营大屏</a></div>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <label>活动 ID（activityId）</label>
+        <input id="activityId" value="1">
+      </div>
+      <div>
+        <label>商品 SKU</label>
+        <input id="skuId" value="10728">
+      </div>
+    </div>
+    <label>用户 ID（留空则自动生成随机新用户，便于连续抢）</label>
+    <input id="userId" placeholder="自动生成">
+
+    <button id="buy">立即抢购</button>
+    <div id="result">点击按钮发起下单，接口返回 QUEUED 即代表已进入 Kafka 削峰队列。</div>
+  </div>
+
+  <div class="card">
+    <div class="sub" style="margin:0 0 8px">现场运维（答辩用）</div>
+    <button id="warmup" style="background:#2b6cb0">预热库存（POST /api/admin/warmup）</button>
+    <button id="stats" style="background:#4a5568">查看库存一致性（GET /api/admin/stats）</button>
+    <div id="admin"></div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const API = '';   // 同源：页面由 Spring Boot 8088 提供
+
+async function post(url, body) {
+  const resp = await fetch(API + url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  return resp.json();
+}
+
+$('buy').onclick = async () => {
+  const btn = $('buy');
+  btn.disabled = true;
+  const activityId = Number($('activityId').value);
+  const skuId = Number($('skuId').value);
+  const userId = $('userId').value ? Number($('userId').value) : 100000 + Math.floor(Math.random() * 400000);
+  // requestId 由前端生成：网络重试 / 用户连点都带同一个号，后端靠它去重
+  const requestId = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
+  const t0 = performance.now();
+  try {
+    const r = await post('/api/seckill/order', { requestId, userId, activityId, skuId });
+    const ms = (performance.now() - t0).toFixed(1);
+    const data = r.data || {};
+    const badge = r.code === 0
+      ? `<span class="tag ok">成功</span>` : `<span class="tag warn">被拦截</span>`;
+    $('result').innerHTML = `${badge} 耗时 ${ms}ms\n` +
+      `orderNo : ${data.orderNo ?? '-'}\n` +
+      `status  : ${data.status ?? '-'}\n` +
+      `message : ${r.msg ?? '-'}`;
+  } catch (e) {
+    $('result').textContent = '请求失败：' + e;
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+$('warmup').onclick = async () => {
+  const activityId = Number($('activityId').value);
+  const r = await fetch(`/api/admin/warmup?activityId=${activityId}`, { method: 'POST' }).then(x => x.json());
+  $('admin').textContent = '预热结果：' + JSON.stringify(r.data);
+};
+
+$('stats').onclick = async () => {
+  const activityId = Number($('activityId').value);
+  const r = await fetch(`/api/admin/stats?activityId=${activityId}`).then(x => x.json());
+  $('admin').textContent = '库存一致性：' + JSON.stringify(r.data, null, 2);
+};
+</script>
+</body>
+</html>

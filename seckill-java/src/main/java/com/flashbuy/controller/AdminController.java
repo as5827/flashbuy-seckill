@@ -23,11 +23,15 @@ public class AdminController {
     private final HealthService healthService;
     private final AdminService adminService;
     private final DegradeSwitch degradeSwitch;
+    private final com.flashbuy.service.ReconcileService reconcileService;
 
-    public AdminController(HealthService healthService, AdminService adminService, DegradeSwitch degradeSwitch) {
+    public AdminController(HealthService healthService, AdminService adminService,
+                           DegradeSwitch degradeSwitch,
+                           com.flashbuy.service.ReconcileService reconcileService) {
         this.healthService = healthService;
         this.adminService = adminService;
         this.degradeSwitch = degradeSwitch;
+        this.reconcileService = reconcileService;
     }
 
     /** 各存储健康状态；任一不可用只标 DOWN，不抛 500 */
@@ -73,5 +77,21 @@ public class AdminController {
     public ApiResult<Map<String, Object>> degradeStatus() {
         return ApiResult.ok(Map.of("mode", degradeSwitch.current().name(),
                 "switchedAt", degradeSwitch.switchedAt()));
+    }
+
+    /**
+     * 对账（M3）：四路交叉核对，autoFix=true 时自动补偿。
+     * 演示用法：压测后调用，consistent 应为 true。
+     */
+    @PostMapping("/reconcile")
+    public ApiResult<Map<String, Object>> reconcile(@RequestParam long activityId,
+                                                    @RequestParam(defaultValue = "true") boolean autoFix) {
+        return ApiResult.ok(reconcileService.reconcile(activityId, autoFix));
+    }
+
+    /** 最近的对账差异清单（演示时应为空） */
+    @GetMapping("/reconcile/diffs")
+    public ApiResult<java.util.List<Map<String, Object>>> diffs(@RequestParam(defaultValue = "20") int limit) {
+        return ApiResult.ok(reconcileService.recentDiffs(limit));
     }
 }

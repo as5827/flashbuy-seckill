@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<!--
+  单机伪分布式：1 个副本即可（DN 只有一个，replication=3 会永远处于 under-replicated）。
+  端口用默认段：9000 RPC / 9870 NN Web / 9866 DN 数据传输，避免自定义后忘了同步。
+-->
+<configuration>
+  <property>
+    <name>dfs.replication</name>
+    <value>1</value>
+  </property>
+  <property>
+    <name>dfs.namenode.name.dir</name>
+    <value>file:///opt/hadoop/data/nn</value>
+  </property>
+  <property>
+    <name>dfs.datanode.data.dir</name>
+    <value>file:///opt/hadoop/data/dn</value>
+  </property>
+  <property>
+    <name>dfs.namenode.rpc-address</name>
+    <value>fb-hdfs:9000</value>
+  </property>
+  <property>
+    <name>dfs.namenode.http-address</name>
+    <value>0.0.0.0:9870</value>
+  </property>
+  <property>
+    <name>dfs.datanode.http.address</name>
+    <value>0.0.0.0:9864</value>
+  </property>
+  <!-- DataNode 上报的地址必须是容器名，否则跨容器（hive/spark）拿到的会是容器内网 IP 之外的主机名 -->
+  <property>
+    <name>dfs.datanode.hostname</name>
+    <value>fb-hdfs</value>
+  </property>
+  <property>
+    <name>dfs.namenode.datanode.registration.ip-hostname-check</name>
+    <value>false</value>
+  </property>
+</configuration>
