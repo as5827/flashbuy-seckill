@@ -5,6 +5,12 @@ spring:
   application:
     name: flashbuy-seckill
 
+  # 静态资源不缓存：答辩时改了页面刷新就能看到，避免浏览器拿旧 html
+  web:
+    resources:
+      cache:
+        period: 0
+
   # 所有地址走环境变量，默认值对应 seckill-java/docker/.env 里的 A 侧端口段
   datasource:
     url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3316}/seckill?useUnicode=true&characterEncoding=utf8&rewriteBatchedStatements=true&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true

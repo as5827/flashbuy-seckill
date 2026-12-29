@@ -2,139 +2,426 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<title>flashbuy 运营大屏（M4）</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>闪电购 FlashBuy · 实时运营中台</title>
 <style>
-  :root { --bg:#0b0e13; --card:#151922; --fg:#e8eaed; --sub:#8b93a1; --accent:#ff5a3c; --ok:#2ecc71; --warn:#f1c40f; --line:#222834; }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 "Segoe UI","Microsoft YaHei",sans-serif; }
-  header { display:flex; align-items:center; justify-content:space-between; padding:16px 24px; border-bottom:1px solid var(--line); }
-  h1 { font-size:18px; margin:0; }
-  .badge { font-size:12px; padding:4px 10px; border-radius:12px; background:rgba(46,204,113,.12); color:var(--ok); }
-  .badge.stale { background:rgba(241,196,15,.12); color:var(--warn); }
-  main { padding:20px 24px; display:grid; grid-template-columns: repeat(12, 1fr); gap:14px; }
-  .card { background:var(--card); border-radius:10px; padding:16px; }
-  .kpi { grid-column: span 3; }
-  .kpi .label { color:var(--sub); font-size:12px; }
-  .kpi .value { font-size:30px; font-weight:700; margin-top:6px; letter-spacing:.5px; }
-  .wide { grid-column: span 6; }
-  .full { grid-column: span 12; }
-  .title { font-size:13px; color:var(--sub); margin-bottom:10px; display:flex; justify-content:space-between; }
-  table { width:100%; border-collapse:collapse; font-size:12.5px; }
-  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); }
-  th { color:var(--sub); font-weight:500; }
-  .bars { display:flex; align-items:flex-end; gap:4px; height:150px; }
-  .bars div { flex:1; background:linear-gradient(180deg,#ff7a5c,#c8341a); border-radius:3px 3px 0 0; min-height:2px; }
-  .axis { display:flex; justify-content:space-between; color:var(--sub); font-size:11px; margin-top:6px; }
-  a { color: var(--accent); text-decoration:none; }
+  /* =====================================================================
+     闪电购 · 运营中台（蓝白电商风）
+     主色闪电蓝做结构与图表，橙红只给"实时成交"告警与热销名次
+     质感：浅蓝灰画布 + 点阵底纹 + 白卡片双层阴影 + 顶部蓝色渐变条
+     ===================================================================== */
+  :root{
+    --brand:#1654ff;
+    --brand-2:#3f7bff;
+    --brand-3:#e9efff;
+    --cyan:#0ec6ff;
+    --ink:#0d1b3e;
+    --ink-2:#4a5b7d;
+    --ink-3:#8b9ab8;
+    --bg:#f2f5fb;
+    --white:#fff;
+    --line:#e4e9f4;
+    --price:#ff5a1f;
+    --ok:#0bb37a;
+    --warn:#f5a524;
+    --num:"DIN Alternate","Bahnschrift","Segoe UI",system-ui,sans-serif;
+    --font:"HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --shadow:0 1px 2px rgba(16,32,64,.04),0 14px 34px -20px rgba(22,84,255,.30);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;color:var(--ink);background:var(--bg);font:14px/1.6 var(--font);
+    -webkit-font-smoothing:antialiased;
+    background-image:radial-gradient(#dfe7f6 1px,transparent 1px);background-size:22px 22px;
+  }
+  ::selection{background:rgba(22,84,255,.16)}
+  .shell{max-width:1320px;margin:0 auto;padding:0 24px}
+
+  /* 顶部平台条 */
+  .topbar{background:#0d1b3e;color:#c9d6f5;font-size:12.5px}
+  .topbar .shell{display:flex;align-items:center;gap:18px;height:36px}
+  .topbar .right{margin-left:auto;display:flex;gap:16px;align-items:center}
+  .topbar a{color:#c9d6f5;text-decoration:none}
+  .topbar a:hover{color:#fff}
+
+  header{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.93);backdrop-filter:blur(12px);
+         border-bottom:1px solid var(--line);box-shadow:0 6px 18px -18px rgba(13,27,62,.5)}
+  .bar{display:flex;align-items:center;gap:16px;height:74px}
+  .logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+  .bolt{width:36px;height:36px;border-radius:10px;position:relative;
+        background:linear-gradient(150deg,var(--brand-2),var(--brand));box-shadow:0 8px 18px -8px rgba(22,84,255,.7)}
+  .bolt::after{content:'';position:absolute;inset:0;margin:auto;width:13px;height:19px;background:#fff;
+    clip-path:polygon(58% 0,18% 54%,45% 54%,40% 100%,84% 44%,54% 44%)}
+  .logo b{font-size:18px}
+  .logo small{display:block;font-size:10.5px;color:var(--ink-3);letter-spacing:1.6px}
+  .divider{width:1px;height:26px;background:var(--line)}
+  .page{font-size:14.5px;color:var(--ink-2)}
+  .page b{color:var(--ink)}
+  .live{margin-left:14px;display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ok);
+        background:#eafaf3;border:1px solid #c5f0e0;border-radius:999px;padding:4px 11px}
+  .live i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(11,179,122,.16)}
+  .live.stale{color:#c03a10;background:#fff1ec;border-color:#ffd7c7}
+  .live.stale i{background:var(--price);box-shadow:0 0 0 3px rgba(255,90,31,.16)}
+  .bar .right{margin-left:auto;display:flex;align-items:center;gap:14px}
+  .clock{font-family:var(--num);font-size:14px;color:var(--ink-2);letter-spacing:1px}
+  .bar nav{display:flex;gap:6px}
+  .bar nav a{color:var(--ink-2);text-decoration:none;padding:8px 13px;border-radius:9px;font-size:13.5px;transition:.16s}
+  .bar nav a:hover{background:#f4f7fe;color:var(--brand)}
+  .bar nav a.on{color:var(--brand);background:var(--brand-3);font-weight:600}
+
+  main{padding:24px 0 56px}
+
+  /* 顶部蓝色信息带 */
+  .strip{
+    border-radius:20px;padding:22px 26px;color:#fff;display:flex;align-items:center;gap:22px;flex-wrap:wrap;
+    background:radial-gradient(620px 200px at 92% -30%, rgba(14,198,255,.5), transparent 62%),
+               linear-gradient(105deg,#0b2f8a,#1654ff 55%,#3f7bff);
+    box-shadow:0 22px 46px -28px rgba(22,84,255,.8);position:relative;overflow:hidden
+  }
+  .strip::after{content:'';position:absolute;top:-40%;left:62%;width:30%;height:200%;transform:rotate(18deg);
+    background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.20),rgba(255,255,255,0))}
+  .strip h1{margin:0;font-size:19px;letter-spacing:.5px;position:relative;z-index:2}
+  .strip p{margin:5px 0 0;font-size:12.5px;color:rgba(255,255,255,.8);position:relative;z-index:2}
+  .strip .chains{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap;position:relative;z-index:2}
+  .chain{background:rgba(13,27,62,.34);border:1px solid rgba(255,255,255,.2);border-radius:12px;
+         padding:8px 13px;font-size:11.5px;line-height:1.5;backdrop-filter:blur(4px)}
+  .chain b{display:block;font-size:12.5px;letter-spacing:.3px}
+  .chain span{color:rgba(255,255,255,.72)}
+
+  /* KPI */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:20px}
+  @media (max-width:1080px){.kpis{grid-template-columns:repeat(2,1fr)}}
+  .kpi{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px;
+       box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .kpi::before{content:'';position:absolute;left:0;top:0;width:100%;height:3px;
+    background:linear-gradient(90deg,var(--brand-2),var(--brand));opacity:.9}
+  .kpi.alt::before{background:linear-gradient(90deg,#0ec6ff,#1654ff)}
+  .kpi.ok::before{background:linear-gradient(90deg,#38d39f,#0bb37a)}
+  .kpi.hot::before{background:linear-gradient(90deg,#ffa06b,#ff5a1f)}
+  .kpi .head{display:flex;align-items:center;gap:9px;margin-bottom:12px}
+  .ico{width:28px;height:28px;border-radius:9px;background:var(--brand-3);position:relative;flex:0 0 auto}
+  .ico::after{content:'';position:absolute;inset:0;margin:auto;width:12px;height:12px;
+    border:2px solid var(--brand);border-radius:3px}
+  .ico.cy{background:#e4f8ff}
+  .ico.cy::after{border-color:#0399cc;border-radius:50%}
+  .ico.gr{background:#eafaf3}
+  .ico.gr::after{border-color:var(--ok);border-top-color:transparent;border-radius:50%}
+  .ico.or{background:#fff1ec}
+  .ico.or::after{border-color:var(--price);clip-path:polygon(50% 0,100% 100%,0 100%)}
+  .kpi .name{font-size:12.5px;color:var(--ink-3)}
+  .kpi .value{font:700 30px/1.1 var(--num);letter-spacing:-.5px}
+  .kpi .value small{font-size:13px;color:var(--ink-3);font-weight:400;margin-left:4px;letter-spacing:0}
+  .kpi .foot{margin-top:9px;font-size:12px;color:var(--ink-3);display:flex;align-items:center;gap:8px}
+  .delta{font-size:11.5px;padding:2px 7px;border-radius:6px;background:#eafaf3;color:#0a8f61;border:1px solid #c5f0e0}
+  .delta.down{background:#fff1ec;color:#c03a10;border-color:#ffd7c7}
+  .delta.flat{background:#f1f5ff;color:#2b4a86;border-color:#dbe6ff}
+
+  /* 主栅格 */
+  .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:18px;margin-top:18px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+  .c8{grid-column:span 8} .c4{grid-column:span 4} .c6{grid-column:span 6} .c12{grid-column:span 12}
+  @media (max-width:1080px){.c8,.c4,.c6{grid-column:span 12}}
+  .card .cap{display:flex;align-items:baseline;gap:10px;padding:17px 20px 0}
+  .card .cap h2{margin:0;font-size:15px}
+  .card .cap span{font-size:12px;color:var(--ink-3)}
+  .card .body{padding:14px 20px 18px}
+
+  .legend{display:flex;gap:16px;font-size:12px;color:var(--ink-3);margin-left:auto}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+  svg{display:block;width:100%;height:auto;overflow:visible}
+  .axis{display:flex;justify-content:space-between;font:11.5px var(--num);color:var(--ink-3);padding:8px 20px 0}
+
+  /* 热销榜 */
+  .rank li{display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:center;
+           padding:10px 0;border-bottom:1px solid var(--line);list-style:none}
+  .rank{margin:0;padding:0}
+  .rank li:last-child{border-bottom:0}
+  .rank .no{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;
+            font:700 11.5px var(--num);background:#f1f5ff;color:#2b4a86}
+  .rank li:nth-child(1) .no{background:linear-gradient(160deg,#ffd36b,#ff9f1a);color:#5a3200}
+  .rank li:nth-child(2) .no{background:linear-gradient(160deg,#e6ecf7,#c3cee3);color:#33415c}
+  .rank li:nth-child(3) .no{background:linear-gradient(160deg,#ffcfa8,#f2a86b);color:#5a3410}
+  .rank .info b{font-size:13px;display:block}
+  .rank .info em{font-style:normal;font-size:11.5px;color:var(--ink-3)}
+  .rank .v{text-align:right;font:600 13px var(--num);color:var(--ink)}
+  .mini{margin-top:5px;height:4px;border-radius:3px;background:#eef3fd;overflow:hidden}
+  .mini i{display:block;height:100%;background:linear-gradient(90deg,var(--brand-2),var(--brand))}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:9px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+  th{font-size:12px;color:var(--ink-3);font-weight:500}
+  td{color:var(--ink-2)}
+  td b{color:var(--ink)}
+  td.num,th.num{text-align:right}
+  tbody tr:last-child td{border-bottom:0}
+  .empty-row td{text-align:center;color:var(--ink-3);padding:22px 0}
+
+  footer{background:#fff;border-top:1px solid var(--line);margin-top:34px;padding:20px 0 36px;color:var(--ink-3);font-size:12.5px}
+  footer .shell{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  a{color:inherit}
 </style>
 </head>
 <body>
+
+<div class="topbar">
+  <div class="shell">
+    <span>闪电购 FlashBuy 商家中心</span>
+    <span style="opacity:.5">|</span>
+    <span>数据每分钟刷新 · 口径：已支付订单</span>
+    <div class="right">
+      <a href="index.html">秒杀专场</a>
+      <a href="http://localhost:8081" target="_blank">Flink 控制台</a>
+      <a href="/api/admin/health" target="_blank">服务状态</a>
+    </div>
+  </div>
+</div>
+
 <header>
-  <h1>flashbuy 运营大屏 <span style="font-size:12px;color:var(--sub)">Kafka → Flink 1min/5min 窗口 → MySQL</span></h1>
-  <div>
-    <span class="badge" id="fresh">连接中…</span>
-    <span style="margin-left:10px"><a href="index.html">← 秒杀页</a></span>
+  <div class="shell bar">
+    <a class="logo" href="dashboard.html">
+      <span class="bolt"></span>
+      <span><b>闪电购</b><small>FLASH BUY</small></span>
+    </a>
+    <span class="divider"></span>
+    <span class="page"><b>实时运营中台</b> / 秒杀专场数据看板</span>
+    <span class="live" id="live"><i></i><span id="liveText">实时更新中</span></span>
+    <div class="right">
+      <span class="clock" id="clock">--:--:--</span>
+      <nav>
+        <a class="on" href="dashboard.html">运营看板</a>
+        <a href="index.html">秒杀页</a>
+      </nav>
+    </div>
   </div>
 </header>
 
-<main>
-  <div class="card kpi"><div class="label">最新窗口 GMV（1 min）</div><div class="value" id="gmv">-</div></div>
-  <div class="card kpi"><div class="label">最新窗口成交单数</div><div class="value" id="orders">-</div></div>
-  <div class="card kpi"><div class="label">大屏数据延迟</div><div class="value" id="age">-</div></div>
-  <div class="card kpi"><div class="label">预测最热 SKU（LightGBM）</div><div class="value" id="hottop">-</div></div>
+<main class="shell">
 
-  <div class="card full">
-    <div class="title"><span>近 30 个分钟窗口 GMV</span><span id="range"></span></div>
-    <div class="bars" id="chart"></div>
-    <div class="axis" id="axis"></div>
+  <section class="strip">
+    <div>
+      <h1>秒杀专场 · 实时成交看板</h1>
+      <p>数据链路 Kafka → Flink 窗口聚合 → MySQL；离线由 Spark 回写数仓，模型结果预热至缓存</p>
+    </div>
+    <div class="chains">
+      <div class="chain"><b>实时链路</b><span>Flink 1min / 5min 窗口</span></div>
+      <div class="chain"><b>离线链路</b><span>Hive + Spark ADS</span></div>
+      <div class="chain"><b>预测链路</b><span>LightGBM → Redis</span></div>
+    </div>
+  </section>
+
+  <div class="kpis">
+    <div class="kpi">
+      <div class="head"><span class="ico"></span><span class="name">本档成交额（1 分钟）</span></div>
+      <div class="value" id="kGmv">—</div>
+      <div class="foot"><span class="delta flat" id="kGmvDelta">—</span><span id="kGmvWin">—</span></div>
+    </div>
+    <div class="kpi alt">
+      <div class="head"><span class="ico cy"></span><span class="name">本档订单量</span></div>
+      <div class="value" id="kOrders">—<small>单</small></div>
+      <div class="foot"><span id="kAvg">客单价 —</span></div>
+    </div>
+    <div class="kpi ok">
+      <div class="head"><span class="ico gr"></span><span class="name">数据新鲜度</span></div>
+      <div class="value" id="kAge">—<small>秒</small></div>
+      <div class="foot"><span>阈值 180 秒，超时判定停更</span></div>
+    </div>
+    <div class="kpi hot">
+      <div class="head"><span class="ico or"></span><span class="name">预测明日爆款</span></div>
+      <div class="value" id="kHot">—</div>
+      <div class="foot"><span id="kHotFoot">—</span></div>
+    </div>
   </div>
 
-  <div class="card wide">
-    <div class="title"><span>实时 SKU 热榜（5 min 窗口）</span></div>
-    <table id="topsku"><thead><tr><th>SKU</th><th>类目</th><th>单数</th><th>GMV</th></tr></thead><tbody></tbody></table>
-  </div>
+  <div class="grid">
+    <section class="card c8">
+      <div class="cap">
+        <h2>近 30 档成交走势</h2><span>柱：成交额　线：订单量</span>
+        <div class="legend">
+          <span><i style="background:linear-gradient(180deg,#3f7bff,#1654ff)"></i>成交额</span>
+          <span><i style="background:#ff5a1f;border-radius:50%"></i>订单量</span>
+        </div>
+      </div>
+      <div class="body" style="padding-bottom:6px">
+        <svg id="chart" viewBox="0 0 760 240" preserveAspectRatio="none" role="img" aria-label="成交走势"></svg>
+      </div>
+      <div class="axis"><span id="axStart">—</span><span id="axPeak">—</span><span id="axEnd">—</span></div>
+    </section>
 
-  <div class="card wide">
-    <div class="title"><span>预测热度 Top10（ML 预热清单，Redis）</span></div>
-    <table id="hotpred"><thead><tr><th>SKU</th><th>类目</th><th>预测成交</th></tr></thead><tbody></tbody></table>
-  </div>
+    <section class="card c4">
+      <div class="cap"><h2>实时热销榜</h2><span>5 分钟窗口</span></div>
+      <div class="body"><ul class="rank" id="rankBody">
+        <li style="display:block;text-align:center;color:var(--ink-3);padding:20px 0;border:0">本档暂无成交</li>
+      </ul></div>
+    </section>
 
-  <div class="card full">
-    <div class="title"><span>T+1 数仓日报（Hive/Spark → ads_gmv_report）</span></div>
-    <table id="daily"><thead><tr><th>日期</th><th>GMV</th><th>支付单数</th></tr></thead><tbody></tbody></table>
+    <section class="card c6">
+      <div class="cap"><h2>模型预测 · 明日爆款</h2><span>LightGBM 离线训练，结果写入缓存</span></div>
+      <div class="body">
+        <table>
+          <thead><tr><th>商品 SKU</th><th>类目</th><th class="num">预测成交</th><th class="num">当日曝光</th></tr></thead>
+          <tbody id="predBody"><tr class="empty-row"><td colspan="4">模型尚未运行</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card c6">
+      <div class="cap"><h2>数仓日报 · 近 7 天</h2><span>Hive / Spark 回写 ADS</span></div>
+      <div class="body">
+        <table>
+          <thead><tr><th>日期</th><th class="num">成交额</th><th class="num">支付单数</th></tr></thead>
+          <tbody id="dailyBody"><tr class="empty-row"><td colspan="3">数仓尚未出数</td></tr></tbody>
+        </table>
+      </div>
+    </section>
   </div>
 </main>
 
+<footer>
+  <div class="shell">
+    <span>闪电购 FlashBuy · 实时运营中台 ｜ 演示环境，数据每 3 秒轮询一次接口</span>
+    <span>实时：Flink 窗口结果表　离线：ADS 报表　预测：Redis 热度榜</span>
+  </div>
+</footer>
+
 <script>
-const REFRESH_MS = 3000;
+const $ = s => document.querySelector(s);
+const money = v => isNaN(Number(v)) ? '—' : Number(v).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const int = v => isNaN(Number(v)) ? '—' : Number(v).toLocaleString('zh-CN');
 
-function fmtMoney(v) {
-  const n = Number(v);
-  return isNaN(n) ? '-' : n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
+setInterval(()=>{
+  const d = new Date();
+  $('#clock').textContent = [d.getHours(),d.getMinutes(),d.getSeconds()]
+    .map(n=>String(n).padStart(2,'0')).join(':');
+},1000);
 
-function renderChart(series) {
-  const chart = document.getElementById('chart');
-  const axis = document.getElementById('axis');
-  chart.innerHTML = '';
-  if (!series || !series.length) {
-    axis.innerHTML = '<span>暂无窗口数据（Flink 作业未出数）</span>';
+/* 柱状图 + 折线 */
+function drawChart(series){
+  const svg = $('#chart');
+  if (!series || !series.length){
+    svg.innerHTML = `<text x="380" y="120" text-anchor="middle" fill="#8b9ab8" font-size="12">暂无窗口数据（Flink 未出数）</text>`;
+    $('#axStart').textContent = $('#axPeak').textContent = $('#axEnd').textContent = '—';
     return;
   }
-  const max = Math.max(...series.map(x => Number(x.gmv) || 0)) || 1;
-  series.forEach(x => {
-    const d = document.createElement('div');
-    d.style.height = Math.max(2, (Number(x.gmv) || 0) / max * 100) + '%';
-    d.title = `${x.window_end}  GMV=${fmtMoney(x.gmv)}  单数=${x.paid_orders}`;
-    chart.appendChild(d);
-  });
-  axis.innerHTML = `<span>${series[0].window_end}</span><span>峰值 ${fmtMoney(max)}</span><span>${series[series.length - 1].window_end}</span>`;
+  const W=760,H=240,padL=6,padR=6,padT=18,padB=26;
+  const gmv = series.map(p=>Number(p.gmv)||0);
+  const ords = series.map(p=>Number(p.paid_orders)||0);
+  const maxG = Math.max(...gmv,1), maxO = Math.max(...ords,1);
+  const n = series.length;
+  const innerW = W-padL-padR;
+  const bw = Math.max(6, Math.min(26, innerW / n * 0.55));
+  const x = i => padL + innerW*(i+0.5)/n;
+  const yG = v => padT + (1 - v/maxG) * (H-padT-padB);
+
+  const grid = [0,1,2,3].map(k=>{
+    const yy = padT + k*(H-padT-padB)/3;
+    return `<line x1="${padL}" y1="${yy}" x2="${W-padR}" y2="${yy}" stroke="#eef2fa" stroke-width="1"/>`;
+  }).join('');
+
+  const bars = series.map((p,i)=>{
+    const h = Math.max(2, (H-padT-padB) * (gmv[i]/maxG));
+    return `<rect x="${(x(i)-bw/2).toFixed(1)}" y="${(H-padB-h).toFixed(1)}" width="${bw.toFixed(1)}"
+             height="${h.toFixed(1)}" rx="4" fill="url(#gBar)">
+             <title>${p.window_end.slice(11,16)}  成交额 ${money(p.gmv)} · ${p.paid_orders} 单</title></rect>`;
+  }).join('');
+
+  const linePts = ords.map((v,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${(H-padB-(H-padT-padB)*(v/maxO)).toFixed(1)}`).join(' ');
+  const dots = ords.map((v,i)=>`<circle cx="${x(i).toFixed(1)}" cy="${(H-padB-(H-padT-padB)*(v/maxO)).toFixed(1)}" r="2.6" fill="#fff" stroke="#ff5a1f" stroke-width="1.6"/>`).join('');
+
+  svg.innerHTML = `
+    <defs>
+      <linearGradient id="gBar" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#3f7bff"/><stop offset="100%" stop-color="#1654ff" stop-opacity=".72"/>
+      </linearGradient>
+    </defs>
+    ${grid}
+    ${bars}
+    <path d="${linePts}" fill="none" stroke="#ff5a1f" stroke-width="1.8" stroke-linejoin="round" opacity=".9"/>
+    ${dots}
+  `;
+  $('#axStart').textContent = series[0].window_end.slice(11,16);
+  $('#axEnd').textContent = series[n-1].window_end.slice(11,16);
+  $('#axPeak').textContent = `峰值 ${money(maxG)}`;
 }
 
-function fillTable(id, rows, mapper) {
-  const tbody = document.querySelector('#' + id + ' tbody');
-  tbody.innerHTML = rows && rows.length
-    ? rows.map(mapper).join('')
-    : '<tr><td colspan="4" style="color:#8b93a1">暂无数据</td></tr>';
+function renderRank(rows){
+  const el = $('#rankBody');
+  if (!rows || !rows.length){
+    el.innerHTML = '<li style="display:block;text-align:center;color:var(--ink-3);padding:20px 0;border:0">本档暂无成交</li>';
+    return;
+  }
+  const max = Math.max(...rows.map(r=>Number(r.order_cnt)||0),1);
+  el.innerHTML = rows.slice(0,6).map((r,i)=>`
+    <li>
+      <span class="no">${i+1}</span>
+      <span class="info"><b>SKU ${r.sku_id}</b><em>${r.category || '未归类'} · ¥${money(r.gmv)}</em>
+        <span class="mini"><i style="width:${(Number(r.order_cnt)/max*100).toFixed(1)}%"></i></span></span>
+      <span class="v">${r.order_cnt} 单</span>
+    </li>`).join('');
 }
 
-async function refresh() {
-  try {
-    const r = await fetch('/api/dashboard/realtime').then(x => x.json());
+function renderPred(rows){
+  const body = $('#predBody');
+  if (!rows || !rows.length){ body.innerHTML = '<tr class="empty-row"><td colspan="4">模型尚未运行</td></tr>'; return; }
+  body.innerHTML = rows.slice(0,8).map(r=>`<tr>
+      <td><b>${r.skuId}</b></td>
+      <td>${r.category || '未归类'}</td>
+      <td class="num">${Number(r.predictPaid).toFixed(1)}</td>
+      <td class="num">${r.viewCnt ?? '—'}</td>
+    </tr>`).join('');
+}
+
+function renderDaily(rows){
+  const body = $('#dailyBody');
+  if (!rows || !rows.length){ body.innerHTML = '<tr class="empty-row"><td colspan="3">数仓尚未出数</td></tr>'; return; }
+  body.innerHTML = rows.slice(0,6).map(r=>`<tr>
+      <td>${r.dt}</td>
+      <td class="num"><b>${money(r.gmv)}</b></td>
+      <td class="num">${int(r.paid_orders)}</td>
+    </tr>`).join('');
+}
+
+async function refresh(){
+  try{
+    const r = await fetch('/api/dashboard/realtime').then(x=>x.json());
     const d = r.data || {};
+    const s = d.series || [];
+    const latest = d.latest || null;
 
-    document.getElementById('gmv').textContent = d.latest ? fmtMoney(d.latest.gmv) : '-';
-    document.getElementById('orders').textContent = d.latest ? d.latest.paid_orders : '-';
-    document.getElementById('age').textContent = (d.dataAgeSeconds >= 0 ? d.dataAgeSeconds + ' 秒前' : '-');
+    $('#kGmv').textContent = latest ? '¥' + money(latest.gmv) : '—';
+    $('#kGmvWin').textContent = latest ? latest.window_end.slice(11,16) + ' 这一档' : '—';
+    $('#kOrders').innerHTML = (latest ? int(latest.paid_orders) : '—') + '<small>单</small>';
+    $('#kAvg').textContent = (latest && Number(latest.paid_orders)>0)
+      ? '客单价 ¥' + money(Number(latest.gmv)/Number(latest.paid_orders)) : '客单价 —';
+    $('#kAge').innerHTML = (d.dataAgeSeconds >= 0 ? int(d.dataAgeSeconds) : '—') + '<small>秒</small>';
 
-    const badge = document.getElementById('fresh');
-    const stale = d.stale;
-    badge.className = 'badge' + (stale ? ' stale' : '');
-    badge.textContent = stale ? '数据停更（Flink 可能已停）' : '实时更新中';
+    if (s.length > 1){
+      const cur = Number(s[s.length-1].gmv)||0, prev = Number(s[s.length-2].gmv)||0;
+      const pct = prev > 0 ? ((cur - prev)/prev*100) : 0;
+      const el = $('#kGmvDelta');
+      el.className = 'delta ' + (pct > 0 ? '' : (pct < 0 ? 'down' : 'flat'));
+      el.textContent = (pct > 0 ? '▲ ' : (pct < 0 ? '▼ ' : '— ')) + Math.abs(pct).toFixed(1) + '%';
+    }
 
-    const hot = (d.hotPredicted && d.hotPredicted[0]) ? d.hotPredicted[0] : null;
-    document.getElementById('hottop').textContent = hot ? hot.skuId : '-';
-    document.getElementById('range').textContent = d.serverTime ? '服务端时间 ' + d.serverTime : '';
+    const hot = (d.hotPredicted && d.hotPredicted[0]) || null;
+    $('#kHot').textContent = hot ? hot.skuId : '—';
+    $('#kHotFoot').textContent = hot ? `预测成交 ${Number(hot.predictPaid).toFixed(1)} 单 · ${hot.category}` : '模型尚未运行';
 
-    renderChart(d.series || []);
+    $('#live').classList.toggle('stale', !!d.stale);
+    $('#liveText').textContent = d.stale ? '数据停更（检查 Flink）' : '实时更新中';
 
-    fillTable('topsku', d.topSku || [], x =>
-      `<tr><td>${x.sku_id}</td><td>${x.category || '-'}</td><td>${x.order_cnt}</td><td>${fmtMoney(x.gmv)}</td></tr>`);
-
-    fillTable('hotpred', d.hotPredicted || [], x =>
-      `<tr><td>${x.skuId}</td><td>${x.category}</td><td>${x.predictPaid}</td></tr>`);
-
-    fillTable('daily', d.daily || [], x =>
-      `<tr><td>${x.dt}</td><td>${fmtMoney(x.gmv)}</td><td>${x.paid_orders}</td></tr>`);
-  } catch (e) {
-    const badge = document.getElementById('fresh');
-    badge.className = 'badge stale';
-    badge.textContent = '接口不可用：' + e.message;
+    drawChart(s);
+    renderRank(d.topSku || []);
+    renderPred(d.hotPredicted || []);
+    renderDaily(d.daily || []);
+  }catch(e){
+    $('#live').classList.add('stale');
+    $('#liveText').textContent = '接口异常：' + e.message;
   }
 }
 
 refresh();
-setInterval(refresh, REFRESH_MS);
+setInterval(refresh, 3000);
 </script>
 </body>
 </html>

@@ -1,0 +1,128 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;background:#F7F9FD}</style></head><body><svg xmlns="http://www.w3.org/2000/svg" width="1680" height="1180" viewBox="0 0 1680 1180">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#7B8FB8"/></marker></defs>
+<rect width="1680" height="1180" fill="#F7F9FD"/>
+<rect x="0" y="0" width="1680" height="6" fill="#1654FF"/>
+<text x="60" y="62" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="30" fill="#0D1B3E" font-weight="700" text-anchor="start" opacity="1">闪电购 FlashBuy · 数据库架构图</text>
+<text x="60" y="96" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12.5" fill="#6B7A99" font-weight="400" text-anchor="start" opacity="1">六种存储在同一条秒杀链路上的分工与数据流向　|　MySQL 636 万行 · Mongo 92.7 万条 · ES 20 万条 · Hive DWD 373 万行</text>
+<rect x="80" y="470" width="400" height="250" rx="10" fill="#FFFFFF" stroke="#E2E8F4" stroke-width="1.2"/>
+<path d="M80 484 a14 14 0 0 1 14 -14 h372 a14 14 0 0 1 14 14 v30 h-400 z" fill="#C6302B"/>
+<text x="96" y="499" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="15" fill="#FFFFFF" font-weight="700" text-anchor="start" opacity="1">Redis 7.2</text>
+<text x="245" y="499" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#FFFFFF" font-weight="400" text-anchor="start" opacity="0.85">库存与缓存 · 单节点</text>
+<text x="96" y="536" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#33415C" font-weight="400" text-anchor="start" opacity="1">seckill:stock:{act}:{sku}      String  剩余库存</text>
+<text x="96" y="557" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#33415C" font-weight="400" text-anchor="start" opacity="1">seckill:user:{act}:{sku}:{uid} String  限购标记 TTL 24h</text>
+<text x="96" y="578" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#33415C" font-weight="400" text-anchor="start" opacity="1">product:cache:{md5}            String  检索结果缓存</text>
+<text x="96" y="599" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#33415C" font-weight="400" text-anchor="start" opacity="1">ml:hot:sku                     ZSet    预测热度榜 Top20</text>
+<text x="96" y="620" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#33415C" font-weight="400" text-anchor="start" opacity="1">ml:pred:{sku}                  String  次日预测单量</text>
+<text x="96" y="641" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#33415C" font-weight="400" text-anchor="start" opacity="1">策略：noeviction，库存 key 绝不被淘汰</text>
+<rect x="590" y="150" width="320" height="210" rx="10" fill="#FFFFFF" stroke="#E2E8F4" stroke-width="1.2"/>
+<path d="M590 164 a14 14 0 0 1 14 -14 h292 a14 14 0 0 1 14 14 v30 h-320 z" fill="#1B2A4A"/>
+<text x="606" y="179" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="15" fill="#FFFFFF" font-weight="700" text-anchor="start" opacity="1">Kafka 3.7</text>
+<text x="755" y="179" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#FFFFFF" font-weight="400" text-anchor="start" opacity="0.85">削峰 · KRaft 单节点</text>
+<text x="606" y="216" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#33415C" font-weight="400" text-anchor="start" opacity="1">topic  seckill-order</text>
+<text x="606" y="237" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#33415C" font-weight="400" text-anchor="start" opacity="1">partitions  12    rf  1</text>
+<text x="606" y="258" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#33415C" font-weight="400" text-anchor="start" opacity="1">group  seckill-order-consumer</text>
+<text x="606" y="279" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#33415C" font-weight="400" text-anchor="start" opacity="1">acks=all  幂等生产者  batch 50</text>
+<text x="606" y="300" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#33415C" font-weight="400" text-anchor="start" opacity="1">手动提交位点，支持重放补数</text>
+<rect x="1010" y="400" width="430" height="330" rx="10" fill="#FFFFFF" stroke="#E2E8F4" stroke-width="1.2"/>
+<path d="M1010 414 a14 14 0 0 1 14 -14 h402 a14 14 0 0 1 14 14 v30 h-430 z" fill="#0B63C5"/>
+<text x="1026" y="429" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="15" fill="#FFFFFF" font-weight="700" text-anchor="start" opacity="1">MySQL 8.0</text>
+<text x="1126" y="429" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#FFFFFF" font-weight="400" text-anchor="start" opacity="0.85">权威事实 · 主从 (GTID)</text>
+<text x="1026" y="466" font-family="Cascadia Mono, Consolas, monospace" font-size="11.5" fill="#33415C" font-weight="400" text-anchor="start" opacity="1">product     PK sku_id</text>
+<text x="1236" y="466" font-family="Cascadia Mono, Consolas, monospace" font-size="11.5" fill="#33415C" font-weight="400" text-anchor="start" opacity="1">order_item   PK(order_no,seq)</text>
+<text x="1026" y="487" font-family="Cascadia Mono, Consolas, monospace" font-size="11.5" fill="#33415C" font-weight="400" text-anchor="start" opacity="1">customer    PK user_id</text>
+<text x="1236" y="487" font-family="Cascadia Mono, Consolas, monospace" font-size="11.5" fill="#33415C" font-weight="400" text-anchor="start" opacity="1">order_idempotent uk_req</text>
+<text x="1026" y="508" font-family="Cascadia Mono, Consolas, monospace" font-size="11.5" fill="#33415C" font-weight="400" text-anchor="start" opacity="1">activity    PK id</text>
+<text x="1236" y="508" font-family="Cascadia Mono, Consolas, monospace" font-size="11.5" fill="#33415C" font-weight="400" text-anchor="start" opacity="1">rt_gmv_1m    实时 GMV</text>
+<text x="1026" y="529" font-family="Cascadia Mono, Consolas, monospace" font-size="11.5" fill="#33415C" font-weight="400" text-anchor="start" opacity="1">seckill_item PK(act,sku)</text>
+<text x="1236" y="529" font-family="Cascadia Mono, Consolas, monospace" font-size="11.5" fill="#33415C" font-weight="400" text-anchor="start" opacity="1">rt_sku_hot_5m 热榜</text>
+<text x="1026" y="550" font-family="Cascadia Mono, Consolas, monospace" font-size="11.5" fill="#33415C" font-weight="400" text-anchor="start" opacity="1">orders      PK order_no</text>
+<text x="1236" y="550" font-family="Cascadia Mono, Consolas, monospace" font-size="11.5" fill="#33415C" font-weight="400" text-anchor="start" opacity="1">ads_gmv_report 报表</text>
+<text x="1026" y="571" font-family="Cascadia Mono, Consolas, monospace" font-size="11.5" fill="#33415C" font-weight="400" text-anchor="start" opacity="1">  idx (user_id, create_time)</text>
+<text x="1236" y="571" font-family="Cascadia Mono, Consolas, monospace" font-size="11.5" fill="#33415C" font-weight="400" text-anchor="start" opacity="1">reconcile_diff 对账差异</text>
+<text x="1026" y="606" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B7A99" font-weight="400" text-anchor="start" opacity="1">636 万行 · 唯一键兜底幂等 · 主从 GTID 复制</text>
+<rect x="620" y="770" width="380" height="250" rx="10" fill="#FFFFFF" stroke="#E2E8F4" stroke-width="1.2"/>
+<path d="M620 784 a14 14 0 0 1 14 -14 h352 a14 14 0 0 1 14 14 v30 h-380 z" fill="#0B8F62"/>
+<text x="636" y="799" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="15" fill="#FFFFFF" font-weight="700" text-anchor="start" opacity="1">MongoDB 7</text>
+<text x="785" y="799" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#FFFFFF" font-weight="400" text-anchor="start" opacity="0.85">订单快照 · 分片集群</text>
+<text x="636" y="836" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12.5" fill="#0D1B3E" font-weight="400" text-anchor="start" opacity="1">mongos :27027 → config×1 + shard×2</text>
+<text x="636" y="857" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#33415C" font-weight="400" text-anchor="start" opacity="1">db.seckill.order_snapshot</text>
+<text x="636" y="878" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#33415C" font-weight="400" text-anchor="start" opacity="1">  {order_no, userId, items[], amount…}</text>
+<text x="636" y="899" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#33415C" font-weight="400" text-anchor="start" opacity="1">  idx order_no（唯一）</text>
+<text x="636" y="920" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#33415C" font-weight="400" text-anchor="start" opacity="1">snap_hashed  hashed(_id)  均匀 49.8/50.2</text>
+<text x="636" y="941" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#33415C" font-weight="400" text-anchor="start" opacity="1">snap_range   {order_no:1} 倾斜 100%→sh1</text>
+<rect x="1010" y="110" width="430" height="210" rx="10" fill="#FFFFFF" stroke="#E2E8F4" stroke-width="1.2"/>
+<path d="M1010 124 a14 14 0 0 1 14 -14 h402 a14 14 0 0 1 14 14 v30 h-430 z" fill="#C77A0A"/>
+<text x="1026" y="139" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="15" fill="#FFFFFF" font-weight="700" text-anchor="start" opacity="1">Elasticsearch 8.13</text>
+<text x="1310" y="139" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#FFFFFF" font-weight="400" text-anchor="start" opacity="0.85">商品检索 · 单节点</text>
+<text x="1026" y="176" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12.5" fill="#0D1B3E" font-weight="400" text-anchor="start" opacity="1">index  product    200,000 docs</text>
+<text x="1026" y="197" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#33415C" font-weight="400" text-anchor="start" opacity="1">title    text  catalog_analyzer</text>
+<text x="1026" y="218" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#33415C" font-weight="400" text-anchor="start" opacity="1">         (pattern_replace 下划线→空格)</text>
+<text x="1026" y="239" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#33415C" font-weight="400" text-anchor="start" opacity="1">category keyword     price double</text>
+<text x="1026" y="260" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#33415C" font-weight="400" text-anchor="start" opacity="1">查询：multi_match + term + range</text>
+<rect x="1080" y="770" width="520" height="300" rx="10" fill="#FFFFFF" stroke="#E2E8F4" stroke-width="1.2"/>
+<path d="M1080 784 a14 14 0 0 1 14 -14 h492 a14 14 0 0 1 14 14 v30 h-520 z" fill="#6D4AD8"/>
+<text x="1096" y="799" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="15" fill="#FFFFFF" font-weight="700" text-anchor="start" opacity="1">HDFS + Hive 3.1</text>
+<text x="1232" y="799" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#FFFFFF" font-weight="400" text-anchor="start" opacity="0.85">离线数仓 · 四层分区表</text>
+<rect x="1096" y="822" width="36" height="34" rx="6" fill="#1654FF" opacity="0.14"/>
+<text x="1104" y="844" font-family="Cascadia Mono, Consolas, monospace" font-size="11" fill="#1654FF" font-weight="700" text-anchor="start" opacity="1">ODS</text>
+<text x="1142" y="837" font-family="Cascadia Mono, Consolas, monospace" font-size="11" fill="#33415C" font-weight="400" text-anchor="start" opacity="1">ods_orders / ods_order_item / ods_user_behavior</text>
+<text x="1142" y="853" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10" fill="#6B7A99" font-weight="400" text-anchor="start" opacity="1">TEXT · dt 分区 · 可重放</text>
+<rect x="1096" y="884" width="36" height="34" rx="6" fill="#0E8CD8" opacity="0.14"/>
+<text x="1104" y="906" font-family="Cascadia Mono, Consolas, monospace" font-size="11" fill="#0E8CD8" font-weight="700" text-anchor="start" opacity="1">DWD</text>
+<text x="1142" y="899" font-family="Cascadia Mono, Consolas, monospace" font-size="11" fill="#33415C" font-weight="400" text-anchor="start" opacity="1">dwd_order_detail / dwd_user_behavior</text>
+<text x="1142" y="915" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10" fill="#6B7A99" font-weight="400" text-anchor="start" opacity="1">PARQUET+Snappy · 373 万行/362 分区</text>
+<rect x="1096" y="946" width="36" height="34" rx="6" fill="#0B8F62" opacity="0.14"/>
+<text x="1104" y="968" font-family="Cascadia Mono, Consolas, monospace" font-size="11" fill="#0B8F62" font-weight="700" text-anchor="start" opacity="1">DWS</text>
+<text x="1142" y="961" font-family="Cascadia Mono, Consolas, monospace" font-size="11" fill="#33415C" font-weight="400" text-anchor="start" opacity="1">dws_sku_sale_1d</text>
+<text x="1142" y="977" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10" fill="#6B7A99" font-weight="400" text-anchor="start" opacity="1">SKU 日汇总 · 180 万行</text>
+<rect x="1096" y="1008" width="36" height="34" rx="6" fill="#E8590C" opacity="0.14"/>
+<text x="1104" y="1030" font-family="Cascadia Mono, Consolas, monospace" font-size="11" fill="#E8590C" font-weight="700" text-anchor="start" opacity="1">ADS</text>
+<text x="1142" y="1023" font-family="Cascadia Mono, Consolas, monospace" font-size="11" fill="#33415C" font-weight="400" text-anchor="start" opacity="1">ads_gmv_report / ads_funnel / ads_category_rank</text>
+<text x="1142" y="1039" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10" fill="#6B7A99" font-weight="400" text-anchor="start" opacity="1">报表 · 回写 MySQL</text>
+<rect x="80" y="785" width="480" height="84" rx="10" fill="#FFFFFF" stroke="#E2E8F4" stroke-width="1.2"/>
+<rect x="80" y="785" width="5" height="84" rx="2" fill="#E8590C"/>
+<text x="102" y="811" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13.5" fill="#0D1B3E" font-weight="700" text-anchor="start" opacity="1">Flink 1.18</text>
+<text x="215" y="811" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11" fill="#6B7A99" font-weight="400" text-anchor="start" opacity="1">实时：Kafka → 1min GMV / 5min 热榜</text>
+<text x="102" y="837" font-family="Cascadia Mono, Consolas, monospace" font-size="11" fill="#0D1B3E" font-weight="400" text-anchor="start" opacity="1">结果写 rt_gmv_1m、rt_sku_hot_5m</text>
+<rect x="80" y="881" width="480" height="84" rx="10" fill="#FFFFFF" stroke="#E2E8F4" stroke-width="1.2"/>
+<rect x="80" y="881" width="5" height="84" rx="2" fill="#D6336C"/>
+<text x="102" y="907" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13.5" fill="#0D1B3E" font-weight="700" text-anchor="start" opacity="1">Spark 3.5</text>
+<text x="215" y="907" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11" fill="#6B7A99" font-weight="400" text-anchor="start" opacity="1">离线：ODS → DWD → DWS → ADS</text>
+<text x="102" y="933" font-family="Cascadia Mono, Consolas, monospace" font-size="11" fill="#0D1B3E" font-weight="400" text-anchor="start" opacity="1">local[2]，与 Hive 共用 LOCATION</text>
+<rect x="80" y="977" width="480" height="84" rx="10" fill="#FFFFFF" stroke="#E2E8F4" stroke-width="1.2"/>
+<rect x="80" y="977" width="5" height="84" rx="2" fill="#0EA5A0"/>
+<text x="102" y="1003" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13.5" fill="#0D1B3E" font-weight="700" text-anchor="start" opacity="1">LightGBM 4.7</text>
+<text x="215" y="1003" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11" fill="#6B7A99" font-weight="400" text-anchor="start" opacity="1">预测：DWS 特征 → 次日热度 Top20</text>
+<text x="102" y="1029" font-family="Cascadia Mono, Consolas, monospace" font-size="11" fill="#0D1B3E" font-weight="400" text-anchor="start" opacity="1">命中率 87.9%，写 Redis 预热</text>
+<rect x="590" y="490" width="300" height="180" rx="10" fill="#0D1B3E" stroke="#0D1B3E" stroke-width="1.2"/>
+<text x="614" y="524" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="15" fill="#FFFFFF" font-weight="700" text-anchor="start" opacity="1">Spring Boot 服务层</text>
+<text x="614" y="545" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11" fill="#8FA6D8" font-weight="400" text-anchor="start" opacity="1">端口 8088 · Spring Boot 3.2</text>
+<text x="614" y="573" font-family="Cascadia Mono, Consolas, monospace" font-size="11" fill="#D9E2F2" font-weight="400" text-anchor="start" opacity="1">/api/seckill/order   秒杀下单</text>
+<text x="614" y="593" font-family="Cascadia Mono, Consolas, monospace" font-size="11" fill="#D9E2F2" font-weight="400" text-anchor="start" opacity="1">/api/order/{no}       订单详情</text>
+<text x="614" y="613" font-family="Cascadia Mono, Consolas, monospace" font-size="11" fill="#D9E2F2" font-weight="400" text-anchor="start" opacity="1">/api/product/search   检索</text>
+<text x="614" y="633" font-family="Cascadia Mono, Consolas, monospace" font-size="11" fill="#D9E2F2" font-weight="400" text-anchor="start" opacity="1">/api/dashboard/*      运营大屏</text>
+<text x="614" y="653" font-family="Cascadia Mono, Consolas, monospace" font-size="11" fill="#D9E2F2" font-weight="400" text-anchor="start" opacity="1">/api/admin/reconcile  对账补偿</text>
+<path d="M 590 580 L 480 580" fill="none" stroke="#C6302B" stroke-width="1.6" marker-end="url(#arrow)" stroke-linejoin="round"/>
+<text x="492" y="566" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11" fill="#C6302B" font-weight="600" text-anchor="start" opacity="1">① Lua 扣减 / 读缓存</text>
+<path d="M 740 490 L 740 360" fill="none" stroke="#1B2A4A" stroke-width="1.6" marker-end="url(#arrow)" stroke-linejoin="round"/>
+<text x="750" y="420" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11" fill="#1B2A4A" font-weight="600" text-anchor="start" opacity="1">② 扣减成功发消息</text>
+<path d="M 910 255 L 965 255 L 965 430 L 1010 430" fill="none" stroke="#0B63C5" stroke-width="1.6" marker-end="url(#arrow)" stroke-linejoin="round"/>
+<g transform="rotate(-90 992 345)"><text x="992" y="345" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11" fill="#0B63C5" font-weight="600" text-anchor="middle">③ 消费端批量幂等落库</text></g>
+<path d="M 740 770 L 740 670" fill="none" stroke="#0B8F62" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)" stroke-linejoin="round"/>
+<text x="752" y="712" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11" fill="#0B8F62" font-weight="600" text-anchor="start" opacity="1">④ 快照读写</text>
+<path d="M 890 560 L 1010 560" fill="none" stroke="#0B63C5" stroke-width="1.6" marker-end="url(#arrow)" stroke-linejoin="round"/>
+<text x="896" y="546" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11" fill="#0B63C5" font-weight="600" text-anchor="start" opacity="1">⑤ 事实与结果查询</text>
+<path d="M 890 500 L 975 500 L 975 300 L 1010 300" fill="none" stroke="#C77A0A" stroke-width="1.6" marker-end="url(#arrow)" stroke-linejoin="round"/>
+<text x="986" y="372" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11" fill="#C77A0A" font-weight="600" text-anchor="start" opacity="1">⑥ 检索</text>
+<path d="M 590 300 L 560 300 L 560 826" fill="none" stroke="#E8590C" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)" stroke-linejoin="round"/>
+<g transform="rotate(-90 516 690)"><text x="516" y="690" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11" fill="#E8590C" font-weight="600" text-anchor="middle">⑦ 实时消费</text></g>
+<path d="M 520 785 L 520 742 L 1160 742 L 1160 730" fill="none" stroke="#E8590C" stroke-width="1.6" marker-end="url(#arrow)" stroke-linejoin="round"/>
+<text x="862" y="700" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11" fill="#E8590C" font-weight="600" text-anchor="start" opacity="1">⑧ 窗口结果写 rt_* 表</text>
+<path d="M 1330 770 L 1330 730" fill="none" stroke="#D6336C" stroke-width="1.6" marker-end="url(#arrow)" stroke-linejoin="round"/>
+<text x="1342" y="748" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11" fill="#D6336C" font-weight="600" text-anchor="start" opacity="1">⑨ T+1 ETL / ADS 回写</text>
+<path d="M 1080 930 L 1040 930 L 1040 1042 L 562 1042" fill="none" stroke="#0EA5A0" stroke-width="1.6" marker-end="url(#arrow)" stroke-linejoin="round"/>
+<text x="700" y="1028" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11" fill="#0EA5A0" font-weight="600" text-anchor="start" opacity="1">⑩ 读 DWS 特征训练</text>
+<path d="M 80 1010 L 62 1010 L 62 596 L 77 596" fill="none" stroke="#C6302B" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)" stroke-linejoin="round"/>
+<text x="88" y="756" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11" fill="#C6302B" font-weight="600" text-anchor="start" opacity="1">⑪ 热榜预热</text>
+<text x="60" y="1122" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11" fill="#6B7A99" font-weight="400" text-anchor="start" opacity="1">说明：① 库存扣减与限购在 Redis 内原子完成　② 扣减成功后投递 seckill-order　③ 消费端批量 50 条写 MySQL，唯一键幂等　④ 订单快照写 Mongo（读时先快照后降级）　⑤ 订单/库存查询　⑥ ES 检索（结果回填 Redis）　⑦ Flink 消费实时聚合　⑧ 窗口结果落 rt_* 表　⑨ Spark T+1 出 ADS 并回写　⑩⑪ 预测与预热</text>
+</svg></body></html>

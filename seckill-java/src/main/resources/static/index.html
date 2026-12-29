@@ -2,111 +2,542 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<title>flashbuy 秒杀页（M1）</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>闪电购 FlashBuy · 限时秒杀专场</title>
 <style>
-  :root { --bg:#0f1115; --card:#191c22; --fg:#e8eaed; --sub:#9aa0a6; --accent:#ff5a3c; --ok:#2ecc71; --warn:#f1c40f; }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif; }
-  .wrap { max-width: 720px; margin: 40px auto; padding: 0 16px; }
-  h1 { font-size: 20px; margin: 0 0 4px; }
-  .sub { color: var(--sub); font-size: 12px; margin-bottom: 20px; }
-  .card { background: var(--card); border-radius: 10px; padding: 18px; margin-bottom: 14px; }
-  label { display:block; color: var(--sub); font-size:12px; margin: 10px 0 4px; }
-  input { width:100%; padding:9px 10px; border-radius:6px; border:1px solid #2b2f36; background:#12151a; color:var(--fg); }
-  button { margin-top:16px; width:100%; padding:12px; border:0; border-radius:8px; background:var(--accent); color:#fff;
-           font-size:15px; font-weight:600; cursor:pointer; }
-  button:disabled { opacity:.5; cursor:not-allowed; }
-  .row { display:flex; gap:10px; }
-  .row > div { flex:1; }
-  #result { margin-top:14px; font-family: Consolas, monospace; font-size:12px; white-space:pre-wrap; color:var(--sub); }
-  .tag { display:inline-block; padding:2px 8px; border-radius:10px; font-size:11px; }
-  .ok { background:rgba(46,204,113,.15); color:var(--ok); }
-  .warn { background:rgba(241,196,15,.15); color:var(--warn); }
-  a { color: var(--accent); }
+  /* =====================================================================
+     闪电购 · 蓝白电商风
+     主色：闪电蓝 #1654ff（结构/品牌）；价格与关键CTA：秒杀橙红 #ff5a1f
+     质感：白卡片 + 双层柔和阴影 + 蓝色渐变光带 + 细网格底纹
+     ===================================================================== */
+  :root{
+    --brand:#1654ff;
+    --brand-2:#3f7bff;
+    --brand-3:#e8efff;
+    --cyan:#0ec6ff;
+    --ink:#0d1b3e;
+    --ink-2:#4a5b7d;
+    --ink-3:#8b9ab8;
+    --bg:#f2f5fb;
+    --white:#fff;
+    --line:#e4e9f4;
+    --price:#ff5a1f;
+    --ok:#0bb37a;
+    --radius:16px;
+    --shadow:0 1px 2px rgba(16,32,64,.04),0 14px 34px -18px rgba(22,84,255,.28);
+    --font:"HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --num:"DIN Alternate","Bahnschrift","Segoe UI",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;color:var(--ink);background:var(--bg);font:14.5px/1.65 var(--font);
+    -webkit-font-smoothing:antialiased;
+    background-image:radial-gradient(#dfe7f6 1px, transparent 1px);
+    background-size:22px 22px;
+  }
+  ::selection{background:rgba(22,84,255,.16)}
+  .shell{max-width:1180px;margin:0 auto;padding:0 24px}
+
+  /* ================= 顶部平台栏 ================= */
+  .topbar{background:#0d1b3e;color:#c9d6f5;font-size:12.5px}
+  .topbar .shell{display:flex;align-items:center;gap:18px;height:36px}
+  .topbar span{display:flex;align-items:center;gap:5px}
+  .topbar .right{margin-left:auto;display:flex;gap:16px}
+  .topbar a{color:#c9d6f5;text-decoration:none}
+  .topbar a:hover{color:#fff}
+
+  header{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);
+         border-bottom:1px solid var(--line);box-shadow:0 6px 18px -18px rgba(13,27,62,.5)}
+  .bar{display:flex;align-items:center;gap:18px;height:76px}
+  .logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+  .bolt{
+    width:38px;height:38px;border-radius:11px;position:relative;
+    background:linear-gradient(150deg,var(--brand-2),var(--brand));
+    box-shadow:0 8px 18px -8px rgba(22,84,255,.7)
+  }
+  .bolt::after{
+    content:'';position:absolute;inset:0;margin:auto;width:14px;height:20px;background:#fff;
+    clip-path:polygon(58% 0, 18% 54%, 45% 54%, 40% 100%, 84% 44%, 54% 44%);
+  }
+  .logo b{font-size:19px;letter-spacing:.5px}
+  .logo small{display:block;font-size:11px;color:var(--ink-3);letter-spacing:1.6px;font-weight:400}
+  .search{
+    flex:1;max-width:420px;display:flex;align-items:center;gap:8px;
+    background:#f4f7fe;border:1px solid var(--line);border-radius:999px;padding:9px 16px;color:var(--ink-3);
+    font-size:13px
+  }
+  .search i{width:13px;height:13px;border:1.8px solid var(--ink-3);border-radius:50%;position:relative;display:inline-block}
+  .search i::after{content:'';position:absolute;right:-4px;bottom:-3px;width:6px;height:1.8px;background:var(--ink-3);transform:rotate(45deg)}
+  .bar nav{margin-left:auto;display:flex;gap:6px;font-size:13.5px}
+  .bar nav a{color:var(--ink-2);text-decoration:none;padding:8px 13px;border-radius:9px;transition:.16s}
+  .bar nav a:hover{background:#f4f7fe;color:var(--brand)}
+  .bar nav a.on{color:var(--brand);background:var(--brand-3);font-weight:600}
+
+  /* ================= 主视觉：蓝色闪电横幅 ================= */
+  main{padding:26px 0 60px}
+  .hero{
+    position:relative;overflow:hidden;border-radius:22px;padding:30px 34px;color:#fff;
+    background:
+      radial-gradient(700px 260px at 88% -20%, rgba(14,198,255,.55), transparent 62%),
+      linear-gradient(108deg,#0b2f8a 0%,#1654ff 52%,#3f7bff 100%);
+    box-shadow:0 24px 50px -28px rgba(22,84,255,.75)
+  }
+  .hero::after{ /* 斜向光带 */
+    content:'';position:absolute;top:-40%;left:58%;width:34%;height:200%;transform:rotate(18deg);
+    background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.22),rgba(255,255,255,0));
+  }
+  .hero .grid{position:absolute;inset:0;opacity:.28;
+    background-image:linear-gradient(rgba(255,255,255,.16) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(255,255,255,.16) 1px,transparent 1px);
+    background-size:38px 38px;mask-image:radial-gradient(600px 220px at 20% 30%,#000,transparent 75%)}
+  .hero .inner{position:relative;z-index:2;display:flex;align-items:center;gap:26px;flex-wrap:wrap}
+  .hero .tag{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.16);
+             border:1px solid rgba(255,255,255,.28);padding:5px 11px;border-radius:999px;font-size:12px}
+  .hero h1{margin:12px 0 6px;font-size:36px;line-height:1.22;letter-spacing:.5px}
+  .hero h1 em{font-style:normal;color:#ffe27a}
+  .hero p{margin:0;color:rgba(255,255,255,.82);font-size:13.5px;max-width:52ch}
+  .hero .cd{margin-left:auto;text-align:center;background:rgba(13,27,62,.42);border:1px solid rgba(255,255,255,.2);
+            border-radius:16px;padding:14px 20px;backdrop-filter:blur(6px)}
+  .hero .cd small{display:block;font-size:11.5px;color:rgba(255,255,255,.75);letter-spacing:1px;margin-bottom:8px}
+  .hero .cd .d{display:flex;gap:6px;align-items:baseline;font-family:var(--num)}
+  .hero .cd .d b{font-size:26px;background:#0d1b3e;border-radius:7px;padding:3px 9px;letter-spacing:1px}
+  .hero .cd .d i{font-style:normal;opacity:.7}
+
+  /* ================= 场次条 ================= */
+  .sessions{display:flex;gap:10px;align-items:center;margin:22px 0 14px;flex-wrap:wrap}
+  .sessions .label{font-size:13px;color:var(--ink-3);margin-right:4px}
+  .chip{display:flex;flex-direction:column;line-height:1.2;padding:8px 16px;border-radius:12px;
+        background:#fff;border:1px solid var(--line);color:var(--ink-2);font-size:12px;box-shadow:0 1px 2px rgba(16,32,64,.03)}
+  .chip b{font-family:var(--num);font-size:16px;color:var(--ink);letter-spacing:.5px}
+  .chip.live{border-color:var(--brand);background:linear-gradient(180deg,#eff4ff,#fff);box-shadow:0 8px 20px -14px rgba(22,84,255,.75)}
+  .chip.live b{color:var(--brand)}
+  .chip.live span{color:var(--brand);font-weight:600}
+
+  /* ================= 商品卡 ================= */
+  .stage{display:grid;grid-template-columns:1.28fr .72fr;gap:22px;align-items:start}
+  @media (max-width:980px){.stage{grid-template-columns:1fr}}
+  .card{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+
+  .product{display:grid;grid-template-columns:300px 1fr;gap:0;overflow:hidden}
+  @media (max-width:760px){.product{grid-template-columns:1fr}}
+  .thumb{position:relative;min-height:300px;
+    background:
+      radial-gradient(320px 180px at 30% 20%, rgba(255,255,255,.9), transparent 60%),
+      linear-gradient(150deg,#dbe7ff,#c9dcff 45%,#b9d0ff);
+    border-right:1px solid var(--line)}
+  .thumb .cat{position:absolute;left:18px;top:16px;font-size:12px;color:#2b4a86;background:rgba(255,255,255,.75);
+              padding:4px 10px;border-radius:999px;border:1px solid rgba(43,74,134,.18)}
+  .thumb .big{position:absolute;inset:auto 18px 20px 18px;font-size:58px;font-weight:800;color:rgba(22,84,255,.18);
+              letter-spacing:-2px;font-family:var(--num)}
+  .thumb .flash{position:absolute;right:16px;top:16px;background:var(--price);color:#fff;font-size:11.5px;
+                padding:4px 9px;border-radius:8px;box-shadow:0 6px 14px -8px rgba(255,90,31,.9)}
+  .pinfo{padding:24px 26px}
+  .pinfo .h{font-size:20px;line-height:1.45;margin:0 0 10px;letter-spacing:.2px}
+  .badges{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .badge{font-size:11.5px;padding:3px 9px;border-radius:6px;background:#f1f5ff;color:#2b4a86;border:1px solid #dbe6ff}
+  .badge.hot{background:#fff1ec;color:#c03a10;border-color:#ffd7c7}
+  .pricerow{display:flex;align-items:baseline;gap:10px;padding:14px 0;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line)}
+  .pricerow .cur{font:600 13px var(--font);color:var(--price)}
+  .pricerow .num{font:700 38px/1 var(--num);color:var(--price);letter-spacing:-1px}
+  .pricerow .num small{font-size:16px;margin-right:2px}
+  .pricerow .meta{color:var(--ink-3);font-size:12px}
+  .pricerow .limit{margin-left:auto;font-size:12px;color:var(--brand);background:var(--brand-3);padding:4px 10px;border-radius:8px}
+
+  .stock{padding:16px 0 4px}
+  .stock .row{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink-2);margin-bottom:8px}
+  .stock .row b{color:var(--ink);font-family:var(--num);font-size:15px}
+  .track{height:10px;border-radius:999px;background:#eef3fd;overflow:hidden;position:relative}
+  .track i{display:block;height:100%;border-radius:999px;
+           background:linear-gradient(90deg,var(--brand-2),var(--brand));transition:width .5s ease}
+  .track::after{content:'';position:absolute;inset:0;
+    background-image:linear-gradient(90deg,rgba(255,255,255,.55) 0 2px,transparent 2px 12px);opacity:.5}
+  .stock .tip{margin-top:8px;font-size:12px;color:var(--ink-3)}
+  .stock .tip b{color:var(--price)}
+
+  /* ================= 下单卡 ================= */
+  .order{padding:22px 24px 24px}
+  .order h2{margin:0 0 4px;font-size:16px}
+  .order .sub{margin:0 0 18px;color:var(--ink-3);font-size:12.5px}
+  .field{margin-bottom:13px}
+  .field label{display:block;font-size:12px;color:var(--ink-3);margin-bottom:6px}
+  .field .row{display:flex;gap:10px}
+  .field .row>*{flex:1;min-width:0}
+  input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#f8faff;
+        color:var(--ink);font:14px var(--num);transition:.16s}
+  input:focus{outline:0;border-color:var(--brand);background:#fff;box-shadow:0 0 0 4px rgba(22,84,255,.10)}
+  .cta{
+    width:100%;margin-top:6px;padding:15px;border:0;border-radius:12px;cursor:pointer;color:#fff;
+    font:700 16px var(--font);letter-spacing:1.5px;
+    background:linear-gradient(160deg,#ff7a3d,#ff5a1f);
+    box-shadow:0 14px 28px -14px rgba(255,90,31,.85);
+    transition:transform .12s,filter .16s
+  }
+  .cta:hover{filter:brightness(1.04)}
+  .cta:active{transform:translateY(1px)}
+  .cta[disabled]{opacity:.6;cursor:not-allowed;box-shadow:none}
+  .cta .sub2{display:block;font:400 11.5px var(--font);letter-spacing:.5px;opacity:.9;margin-top:3px}
+
+  .result{margin-top:16px;border-radius:12px;border:1px dashed var(--line);padding:14px;background:#fafcff;min-height:96px}
+  .result .idle{color:var(--ink-3);font-size:12.5px}
+  .vhead{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-weight:700;font-size:14.5px}
+  .vhead .ok{color:var(--ok)} .vhead .no{color:var(--price)}
+  .tick,.cross{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:11px}
+  .tick{background:var(--ok)} .cross{background:var(--price)}
+  .kv{font-size:12.5px;color:var(--ink-2);line-height:2}
+  .kv b{color:var(--ink);font-family:var(--num)}
+  .link{color:var(--brand);text-decoration:none;font-size:12.5px}
+
+  /* ================= 服务保障 ================= */
+  .promise{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:22px}
+  @media (max-width:760px){.promise{grid-template-columns:repeat(2,1fr)}}
+  .item{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:12px;
+        padding:12px 14px;font-size:13px;color:var(--ink-2);box-shadow:0 1px 2px rgba(16,32,64,.03)}
+  .item .ic{width:26px;height:26px;border-radius:8px;background:var(--brand-3);position:relative;flex:0 0 auto}
+  .item .ic::after{content:'';position:absolute;inset:0;margin:auto;width:12px;height:8px;
+    border-left:2px solid var(--brand);border-bottom:2px solid var(--brand);transform:rotate(-45deg) translateY(-1px)}
+  .item b{color:var(--ink);font-weight:600}
+
+  /* ================= 下半区 ================= */
+  .lower{display:grid;grid-template-columns:1.28fr .72fr;gap:22px;margin-top:24px}
+  @media (max-width:980px){.lower{grid-template-columns:1fr}}
+  .block{padding:20px 22px}
+  .block h3{margin:0 0 3px;font-size:15px}
+  .block .cap{margin:0 0 14px;font-size:12.5px;color:var(--ink-3)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:10px 0;border-bottom:1px solid var(--line)}
+  th{font-size:12px;color:var(--ink-3);font-weight:500}
+  td{color:var(--ink-2);font-variant-numeric:tabular-nums}
+  td b{color:var(--ink)}
+  tbody tr:last-child td{border-bottom:0}
+  .st{font-size:11.5px;padding:2px 8px;border-radius:6px;background:#f1f5ff;color:#2b4a86;border:1px solid #dbe6ff}
+  .st.ok{background:#eafaf3;color:#0a8f61;border-color:#c5f0e0}
+  .st.no{background:#fff1ec;color:#c03a10;border-color:#ffd7c7}
+  .ops{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .op{padding:8px 13px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink-2);
+      font:13px var(--font);cursor:pointer;transition:.16s}
+  .op:hover{border-color:var(--brand);color:var(--brand);background:#f7faff}
+  pre{margin:0;padding:13px;background:#0d1b3e;color:#9fb6e6;border-radius:11px;
+      font:11.5px/1.8 ui-monospace,Consolas,monospace;max-height:180px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+  pre b{color:#fff}
+
+  .toast{position:fixed;right:24px;bottom:24px;display:flex;flex-direction:column;gap:10px;z-index:60}
+  .toast div{padding:12px 16px;border-radius:12px;background:#fff;border:1px solid var(--line);
+    box-shadow:0 18px 34px -18px rgba(13,27,62,.5);font-size:13px;color:var(--ink);
+    border-left:3px solid var(--brand);animation:up .22s ease}
+  .toast div.no{border-left-color:var(--price)}
+  @keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  footer{background:#fff;border-top:1px solid var(--line);margin-top:40px;padding:24px 0 40px;color:var(--ink-3);font-size:12.5px}
+  footer .shell{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  a{color:inherit}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>flashbuy 秒杀</h1>
-  <div class="sub">M1 秒杀下单链路 · 验证：Lua 原子扣减 / 幂等 / 限购 / 售罄拦截 / 削峰异步落库
-    &nbsp;|&nbsp; <a href="dashboard.html">→ 运营大屏</a></div>
 
-  <div class="card">
-    <div class="row">
-      <div>
-        <label>活动 ID（activityId）</label>
-        <input id="activityId" value="1">
-      </div>
-      <div>
-        <label>商品 SKU</label>
-        <input id="skuId" value="10728">
-      </div>
+<div class="topbar">
+  <div class="shell">
+    <span>闪电购 FlashBuy 官方商城</span>
+    <span style="opacity:.5">|</span>
+    <span>限时秒杀 · 每日 10 点上新</span>
+    <div class="right">
+      <a href="/api/admin/health" target="_blank">商家后台</a>
+      <a href="dashboard.html">运营中台</a>
+      <span>客服 400-000-0000</span>
     </div>
-    <label>用户 ID（留空则自动生成随机新用户，便于连续抢）</label>
-    <input id="userId" placeholder="自动生成">
-
-    <button id="buy">立即抢购</button>
-    <div id="result">点击按钮发起下单，接口返回 QUEUED 即代表已进入 Kafka 削峰队列。</div>
-  </div>
-
-  <div class="card">
-    <div class="sub" style="margin:0 0 8px">现场运维（答辩用）</div>
-    <button id="warmup" style="background:#2b6cb0">预热库存（POST /api/admin/warmup）</button>
-    <button id="stats" style="background:#4a5568">查看库存一致性（GET /api/admin/stats）</button>
-    <div id="admin"></div>
   </div>
 </div>
 
-<script>
-const $ = id => document.getElementById(id);
-const API = '';   // 同源：页面由 Spring Boot 8088 提供
+<header>
+  <div class="shell bar">
+    <a class="logo" href="index.html">
+      <span class="bolt"></span>
+      <span><b>闪电购</b><small>FLASH BUY</small></span>
+    </a>
+    <div class="search"><i></i><span>搜索商品 / 品牌 / 类目（示例：garden）</span></div>
+    <nav>
+      <a class="on" href="index.html">秒杀专场</a>
+      <a href="dashboard.html">运营中台</a>
+      <a href="/api/admin/health" target="_blank">服务状态</a>
+    </nav>
+  </div>
+</header>
 
-async function post(url, body) {
-  const resp = await fetch(API + url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: body ? JSON.stringify(body) : undefined
-  });
-  return resp.json();
+<main class="shell">
+
+  <!-- 主视觉 -->
+  <section class="hero">
+    <div class="grid"></div>
+    <div class="inner">
+      <div>
+        <span class="tag">⚡ 今日秒杀 · 每人每件限购 1 件</span>
+        <h1>闪电购 <em>限时秒杀</em> 专场</h1>
+        <p>整点开抢 · 抢完即止 · 下单后由后台流水册统一确认。库存实时同步，先到先得。</p>
+      </div>
+      <div class="cd">
+        <small>距本档结束</small>
+        <div class="d"><b id="cdMin">00</b><i>:</i><b id="cdSec">--</b></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 场次 -->
+  <div class="sessions">
+    <span class="label">今日场次</span>
+    <div class="chip"><b>10:00</b><span>已结束</span></div>
+    <div class="chip"><b>14:00</b><span>已结束</span></div>
+    <div class="chip live"><b>现在</b><span>正在抢购</span></div>
+    <div class="chip"><b>24:00</b><span>即将开始</span></div>
+  </div>
+
+  <!-- 商品 + 下单 -->
+  <div class="stage">
+    <section class="card product">
+      <div class="thumb">
+        <span class="cat" id="pCat">类目加载中</span>
+        <span class="flash">限时秒杀</span>
+        <span class="big" id="pBig">FH</span>
+      </div>
+      <div class="pinfo">
+        <h2 class="h" id="pTitle">正在读取商品信息…</h2>
+        <div class="badges">
+          <span class="badge hot">秒杀专享</span>
+          <span class="badge">官方直营</span>
+          <span class="badge">闪电发货</span>
+          <span class="badge">7 天无理由</span>
+        </div>
+        <div class="pricerow">
+          <span class="num" id="pPrice"><small>¥</small>--</span>
+          <span class="meta">秒杀价 · <span id="pSeller">—</span></span>
+          <span class="limit">每件限购 1 件</span>
+        </div>
+        <div class="stock">
+          <div class="row"><span>已抢 <b id="soldNum">—</b> 件</span><span>剩余 <b id="restNum">—</b> 件</span></div>
+          <div class="track"><i id="trackFill" style="width:0%"></i></div>
+          <div class="tip">本场备货 <b id="totalNum">—</b> 件 · 库存由 Redis 原子扣减，售罄立即拦截</div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="card order">
+      <h2>立即抢购</h2>
+      <p class="sub">填写会员号可直接下单；留空则自动分配新会员</p>
+
+      <div class="field">
+        <label>场次编号 / 商品 SKU</label>
+        <div class="row">
+          <input id="activityId" value="1" inputmode="numeric" aria-label="场次编号">
+          <input id="skuId" value="10728" inputmode="numeric" aria-label="商品SKU">
+        </div>
+      </div>
+      <div class="field">
+        <label>会员号</label>
+        <input id="userId" placeholder="留空自动分配" inputmode="numeric">
+      </div>
+
+      <button class="cta" id="buy">立 即 抢 购
+        <span class="sub2">下单即进入队列，稍后自动确认</span>
+      </button>
+
+      <div class="result" id="result">
+        <div class="idle">尚未下单。点击上方按钮，系统会为本次请求生成唯一流水号用于防重复。</div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- 服务保障 -->
+  <div class="promise">
+    <div class="item"><span class="ic"></span><span><b>正品保障</b> · 官方授权</span></div>
+    <div class="item"><span class="ic"></span><span><b>闪电发货</b> · 24h 出库</span></div>
+    <div class="item"><span class="ic"></span><span><b>极速退款</b> · 秒级到账</span></div>
+    <div class="item"><span class="ic"></span><span><b>售后无忧</b> · 7 天无理由</span></div>
+  </div>
+
+  <!-- 记录 + 后台工具 -->
+  <div class="lower">
+    <section class="card block">
+      <h3>我的抢购记录</h3>
+      <p class="cap">仅本次会话 · 关闭页面即清空</p>
+      <table>
+        <thead><tr><th>订单号</th><th>会员号</th><th>状态</th><th style="text-align:right">耗时</th></tr></thead>
+        <tbody id="histBody">
+          <tr><td colspan="4" style="text-align:center;color:var(--ink-3);padding:22px 0">还没有订单，先抢一件试试</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card block">
+      <h3>商家后台 · 快捷操作</h3>
+      <p class="cap">演示环境，答辩时可直接点击</p>
+      <div class="ops">
+        <button class="op" id="opWarmup">库存预热</button>
+        <button class="op" id="opStats">库存核对</button>
+        <button class="op" id="opReconcile">触发对账</button>
+        <button class="op" id="opReset">重置活动</button>
+      </div>
+      <pre id="adminOut"><b>后台</b> 等待操作…</pre>
+    </section>
+  </div>
+
+</main>
+
+<footer>
+  <div class="shell">
+    <span>闪电购 FlashBuy · 限时秒杀专场 ｜ 演示环境，非真实交易</span>
+    <span>订单状态 QUEUED 表示已进入异步队列，由后台流水册统一落库</span>
+  </div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const history = [];
+
+function toast(msg, kind='ok'){
+  const el = document.createElement('div');
+  el.className = kind; el.textContent = msg;
+  $('#toast').appendChild(el);
+  setTimeout(()=>{ el.style.opacity='0'; el.style.transition='opacity .3s'; }, 2500);
+  setTimeout(()=>el.remove(), 2900);
+}
+async function api(url, method='GET', body){
+  const opt = { method, headers:{'Content-Type':'application/json'} };
+  if (body) opt.body = JSON.stringify(body);
+  const r = await fetch(url, opt);
+  const text = await r.text();
+  try { return JSON.parse(text); } catch { return { code:-1, msg:text }; }
 }
 
-$('buy').onclick = async () => {
-  const btn = $('buy');
-  btn.disabled = true;
-  const activityId = Number($('activityId').value);
-  const skuId = Number($('skuId').value);
-  const userId = $('userId').value ? Number($('userId').value) : 100000 + Math.floor(Math.random() * 400000);
-  // requestId 由前端生成：网络重试 / 用户连点都带同一个号，后端靠它去重
-  const requestId = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
-  const t0 = performance.now();
-  try {
-    const r = await post('/api/seckill/order', { requestId, userId, activityId, skuId });
-    const ms = (performance.now() - t0).toFixed(1);
-    const data = r.data || {};
-    const badge = r.code === 0
-      ? `<span class="tag ok">成功</span>` : `<span class="tag warn">被拦截</span>`;
-    $('result').innerHTML = `${badge} 耗时 ${ms}ms\n` +
-      `orderNo : ${data.orderNo ?? '-'}\n` +
-      `status  : ${data.status ?? '-'}\n` +
-      `message : ${r.msg ?? '-'}`;
-  } catch (e) {
-    $('result').textContent = '请求失败：' + e;
-  } finally {
-    btn.disabled = false;
+/* 商品卡：SKU 变化时重新拉取（MySQL 主键点查） */
+let lastSku = null;
+async function loadProduct(){
+  const sku = Number($('#skuId').value) || 10728;
+  if (sku === lastSku) return;
+  lastSku = sku;
+  const r = await api(`/api/product/detail?skuId=${sku}`);
+  const d = r.data || {};
+  if (d.title){
+    $('#pTitle').textContent = d.title;
+    $('#pCat').textContent = d.category || '闪电购精选';
+    $('#pBig').textContent = (d.category || 'FB').slice(0,2).toUpperCase();
+    $('#pPrice').innerHTML = `<small>¥</small>${Number(d.price).toFixed(2)}`;
+    $('#pSeller').textContent = `店铺 ${d.sellerId || '官方直营'}`;
+  } else {
+    $('#pTitle').textContent = '闪电购精选 · 限时秒杀商品';
+    $('#pCat').textContent = '闪电购精选';
+    $('#pBig').textContent = 'FB';
+    $('#pPrice').innerHTML = '<small>¥</small>--';
+    $('#pSeller').textContent = '官方直营';
   }
-};
+}
 
-$('warmup').onclick = async () => {
-  const activityId = Number($('activityId').value);
-  const r = await fetch(`/api/admin/warmup?activityId=${activityId}`, { method: 'POST' }).then(x => x.json());
-  $('admin').textContent = '预热结果：' + JSON.stringify(r.data);
-};
+async function refreshStats(){
+  const act = Number($('#activityId').value) || 1;
+  const r = await api(`/api/admin/stats?activityId=${act}`);
+  if (r.code !== 0) return;
+  const d = r.data;
+  const total = d.presetStock || 0, rest = d.redisRemain || 0;
+  const sold = Math.max(0, total - rest);
+  $('#soldNum').textContent = sold;
+  $('#restNum').textContent = rest;
+  $('#totalNum').textContent = total;
+  $('#trackFill').style.width = total ? `${(sold / total * 100).toFixed(1)}%` : '0%';
+}
 
-$('stats').onclick = async () => {
-  const activityId = Number($('activityId').value);
-  const r = await fetch(`/api/admin/stats?activityId=${activityId}`).then(x => x.json());
-  $('admin').textContent = '库存一致性：' + JSON.stringify(r.data, null, 2);
-};
+function tick(){
+  const left = 60 - new Date().getSeconds();
+  $('#cdMin').textContent = '00';
+  $('#cdSec').textContent = String(left).padStart(2,'0');
+  if (left === 60) refreshStats();
+}
+setInterval(tick, 1000); tick();
+
+$('#buy').addEventListener('click', async () => {
+  const btn = $('#buy');
+  const origin = btn.innerHTML;
+  btn.disabled = true; btn.innerHTML = '正在提交订单…';
+  const activityId = Number($('#activityId').value) || 1;
+  const skuId = Number($('#skuId').value) || 10728;
+  const uidRaw = $('#userId').value.trim();
+  const userId = uidRaw ? Number(uidRaw) : 100000 + Math.floor(Math.random()*400000);
+  const requestId = crypto.randomUUID ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  const t0 = performance.now();
+  try{
+    const r = await api('/api/seckill/order','POST',{requestId,userId,activityId,skuId});
+    const ms = (performance.now()-t0).toFixed(0);
+    const ok = r.code === 0;
+    const orderNo = ok ? r.data.orderNo : '—';
+    $('#result').innerHTML = `
+      <div class="vhead">
+        <span class="${ok?'tick':'cross'}">${ok?'✓':'!'}</span>
+        <span class="${ok?'ok':'no'}">${ok ? '抢购成功，订单已提交' : '很遗憾，本次未抢到'}</span>
+      </div>
+      <div class="kv">
+        订单号　<b>${orderNo}</b><br>
+        会员号　<b>${userId}</b><br>
+        订单状态 <b>${ok ? r.data.status : '—'}</b><br>
+        系统提示 <b>${r.msg}</b><br>
+        处理耗时 <b>${ms} ms</b>
+      </div>
+      ${ok ? '<a class="link" href="dashboard.html">去运营中台查看实时成交 →</a>' : ''}`;
+    history.unshift({ orderNo, userId, label: ok ? r.data.status : r.msg, ok, ms });
+    renderHistory();
+    toast(ok ? `抢购成功｜订单 ${orderNo}` : r.msg, ok ? 'ok' : 'no');
+    if (ok) setTimeout(refreshStats, 1200);
+  }catch(e){
+    $('#result').innerHTML = `<div class="idle">网络异常：${e.message}</div>`;
+  }finally{
+    btn.disabled = false; btn.innerHTML = origin;
+  }
+});
+
+function renderHistory(){
+  const body = $('#histBody');
+  if (!history.length){
+    body.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--ink-3);padding:22px 0">还没有订单，先抢一件试试</td></tr>';
+    return;
+  }
+  body.innerHTML = history.slice(0,8).map(h => `
+    <tr>
+      <td><b>${h.orderNo}</b></td>
+      <td>${h.userId}</td>
+      <td><span class="st ${h.ok?'ok':'no'}">${h.label}</span></td>
+      <td style="text-align:right">${h.ms} ms</td>
+    </tr>`).join('');
+}
+
+/* 后台快捷操作 */
+function out(title, data){
+  $('#adminOut').innerHTML = `<b>${title}</b>\n` + JSON.stringify(data, null, 2);
+}
+async function op(fn){ try{ await fn(); }catch(e){ out('调用失败', {error:e.message}); } }
+const act = () => Number($('#activityId').value) || 1;
+
+$('#opWarmup').onclick = () => op(async () => {
+  const r = await api(`/api/admin/warmup?activityId=${act()}`,'POST');
+  out('POST /api/admin/warmup', r.data || r); toast('库存已预热'); refreshStats();
+});
+$('#opStats').onclick = () => op(async () => {
+  const r = await api(`/api/admin/stats?activityId=${act()}`);
+  out('GET /api/admin/stats', r.data || r); refreshStats();
+});
+$('#opReconcile').onclick = () => op(async () => {
+  const r = await api(`/api/admin/reconcile?activityId=${act()}&autoFix=true`,'POST');
+  out('POST /api/admin/reconcile', r.data || r);
+  toast(r.data?.consistent ? '四路对账一致' : '发现差异，已记录', r.data?.consistent ? 'ok':'no');
+});
+$('#opReset').onclick = () => op(async () => {
+  const r = await api(`/api/admin/reset?activityId=${act()}&dropOrders=true`,'POST');
+  out('POST /api/admin/reset', r.data || r); toast('活动已重置'); refreshStats();
+});
+
+/* SKU 输入变化时刷新商品卡 */
+$('#skuId').addEventListener('change', () => { lastSku = null; loadProduct(); });
+
+loadProduct();
+refreshStats();
+setInterval(refreshStats, 15000);
 </script>
 </body>
 </html>

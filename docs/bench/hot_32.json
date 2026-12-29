@@ -1,0 +1,18 @@
+{
+  "dist": "hot",
+  "workers": 32,
+  "total": 3200,
+  "wallSeconds": 2.27,
+  "tps": 1409.0,
+  "p50": 20.04,
+  "p90": 30.63,
+  "p95": 35.68,
+  "p99": 69.56,
+  "max": 90.14,
+  "avg": 21.8,
+  "success": 3200,
+  "successRate": 100.0,
+  "soldout": 0,
+  "soldoutRate": 0.0,
+  "error": 0
+}

@@ -1,0 +1,18 @@
+{
+  "dist": "uniform",
+  "workers": 128,
+  "total": 12800,
+  "wallSeconds": 7.2,
+  "tps": 1776.9,
+  "p50": 67.95,
+  "p90": 92.0,
+  "p95": 100.87,
+  "p99": 154.04,
+  "max": 291.05,
+  "avg": 67.72,
+  "success": 12476,
+  "successRate": 97.47,
+  "soldout": 324,
+  "soldoutRate": 2.53,
+  "error": 0
+}
